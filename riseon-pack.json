@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "repository": "riseongamestudio/Scene",
+  "packages": [
+    {
+      "name": "com.riseon.scene",
+      "path": ".",
+      "namespace": "RiseOn.Scene"
+    }
+  ]
+}

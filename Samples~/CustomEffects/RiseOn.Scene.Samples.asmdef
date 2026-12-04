@@ -1,0 +1,14 @@
+{
+  "name": "RiseOn.Scene.Samples",
+  "rootNamespace": "RiseOn.Scene.Samples",
+  "references": [
+    "RiseOn.Scene.Core",
+    "RiseOn.Scene",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "autoReferenced": true
+}

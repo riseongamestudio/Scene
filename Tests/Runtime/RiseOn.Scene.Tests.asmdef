@@ -1,0 +1,20 @@
+{
+  "name": "RiseOn.Scene.Tests",
+  "rootNamespace": "RiseOn.Scene.Tests",
+  "references": [
+    "RiseOn.Scene.Core",
+    "RiseOn.Scene",
+    "RiseOn.Bootstrapper",
+    "RiseOn.Bootstrapper.Testing",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [],
+  "defineConstraints": [
+    "ODIN_INSPECTOR",
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "autoReferenced": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

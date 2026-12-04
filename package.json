@@ -1,0 +1,31 @@
+{
+  "name": "com.riseon.scene",
+  "version": "1.0.0",
+  "displayName": "RiseOn Scene",
+  "description": "Typed scene loading and coordinated transitions for Unity",
+  "unity": "6000.3",
+  "documentationUrl": "https://github.com/riseongamestudio/Scene/blob/v1.0.0/README.md",
+  "author": {
+    "name": "RiseOn"
+  },
+  "dependencies": {
+    "com.riseon.utils": "4.0.1",
+    "com.riseon.transitions": "1.0.0",
+    "com.riseon.bootstrapper": "1.0.0",
+    "com.annulusgames.lit-motion": "2.0.2",
+    "com.unity.ugui": "2.0.0",
+    "com.unity.modules.screencapture": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/riseongamestudio/Scene.git"
+  },
+  "samples": [
+    {
+      "displayName": "Custom Effects",
+      "description": "A custom Cover and a typed Continuous proxy handoff.",
+      "path": "Samples~/CustomEffects"
+    }
+  ]
+}

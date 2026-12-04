@@ -1,0 +1,26 @@
+{
+  "name": "RiseOn.Scene.Editor.Tests",
+  "rootNamespace": "RiseOn.Scene.Editor.Tests",
+  "references": [
+    "RiseOn.Scene.Core",
+    "RiseOn.Scene",
+    "RiseOn.Scene.Editor",
+    "RiseOn.Bootstrapper",
+    "RiseOn.Bootstrapper.CommonSteps",
+    "RiseOn.Bootstrapper.Testing",
+    "RiseOn.Bootstrapper.Testing.Editor",
+    "RiseOn.Bootstrapper.Editor",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR",
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "autoReferenced": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

@@ -1,0 +1,102 @@
+# RiseOn Scene
+
+Gọi Unity scene bằng SceneId, giữ đúng instance và phối hợp chuyển cảnh qua hai lịch Cover / Continuous. Dev cấu hình build list, hiệu ứng và overrides tại **Project Settings > RiseOn > Scene**.
+
+Package `com.riseon.scene`, namespace `RiseOn.Scene`. Một Current và các additive độc lập; game giữ route, save, camera, audio và input gateway.
+
+## Mục lục
+
+- [Yêu cầu](#yêu-cầu)
+- [Cài đặt](#cài-đặt)
+- [Tổng quan](#tổng-quan)
+- [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
+- [Thành phần](#thành-phần)
+- [Lịch sử thay đổi](#lịch-sử-thay-đổi)
+- [Giấy phép](#giấy-phép)
+
+## Yêu cầu
+
+| Phụ thuộc | Cách có | Dùng cho |
+|---|---|---|
+| Unity 6000.3 | Cài Unity Hub | Build Profile, additive scene API và frame barrier |
+| Odin Inspector | Cài tay từ Asset Store | Mọi assembly RiseOn yêu cầu Odin; thiếu chỉ báo Requirements |
+| `com.riseon.utils` 4.0.1 | Tự cài theo `package.json`, registry RiseOn | Settings controls, Undo, deferred save |
+| `com.riseon.transitions` 1.0.0 | Tự cài theo `package.json`, registry RiseOn | Graph authoring, rest, mixer và Slide Offset |
+| `com.riseon.bootstrapper` 1.0.0 | Tự cài theo `package.json`, registry RiseOn | Assembly facade và hai bước Boot |
+| `com.annulusgames.lit-motion` 2.0.2 | Tự cài theo `package.json`, OpenUPM | Scalar clock unscaled, dừng khi app nền |
+| `com.unity.ugui` 2.0.0 | Tự cài theo `package.json`, Unity Registry | Canvas, Graphic và indicator |
+| `com.unity.modules.screencapture` 1.0.0 | Module Unity, theo `package.json` | Một GPU snapshot khi chọn Crossfade |
+| `com.unity.modules.imgui` 1.0.0 | Module Unity, theo `package.json` | Project Settings |
+
+“Tự cài” là Package Manager lấy version dependency từ registry của project, kể cả khi cài bằng Git URL. Bootstrapper 1.0.0 cần được phát hành trước Scene; khi phát triển local, project thêm dependency file: tới repo Bootstrapper.
+
+## Cài đặt
+
+Dev thêm registry và dependency vào `Packages/manifest.json`:
+
+<!-- riseon:self-install -->
+```json
+{
+  "scopedRegistries": [
+    { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
+    { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.annulusgames", "com.cysharp"] }
+  ],
+  "dependencies": { "com.riseon.scene": "1.0.0" }
+}
+```
+<!-- /riseon:self-install -->
+
+Pack đang phát triển; chưa xác nhận remote/release/registry của Scene. Git URL: `https://github.com/riseongamestudio/Scene.git`; local: `"com.riseon.scene": "file:D:/Unity/Projects/Scene"`. Git vẫn lấy dependency theo version từ registry; phụ thuộc RiseOn gián tiếp gồm Serializables và Utils.LitMotion. Người phát hành đọc [CONTRIBUTING](https://github.com/riseongamestudio/Scene/blob/main/CONTRIBUTING.md).
+
+## Tổng quan
+
+`Scenes` sinh trong `Assets/Generated/RiseOn/Scene` từ scene enabled của effective Build Profile. GUID giữ identity khi move/rename giữ `.meta`; đổi tên đổi member, callsite cũ lỗi compile. Trùng identifier là lỗi có hai asset, không alias hay gắn số. Inspector SceneId có dropdown và nhận thả SceneAsset enabled.
+
+Một request nhận quyền trước await đầu; request chồng trả **Busy ngay**. Prepare được await trước native load giữ activation. Cover phát Covered khi kín thật rồi unload nguồn dưới che; Continuous giữ nguồn tới Enter bàn giao, không Covered. Dev kiểm `SceneResult.Outcome` và `ReadyForInput` sau await.
+
+Canvas Screen Space Overlay của Scene mặc định sortingOrder **15000**, thuộc dải **10000–19999**, chỉnh tại trang Scene. [Quy ước chung](https://github.com/riseongamestudio/PackageTemplate/blob/main/CONTRIBUTING.md#sorting-order) thuộc PackageTemplate. Pointer blocker không thay input gateway: app/UI dùng Started/Ended để khóa polling, Input Actions và Back. Lỗi có ReadyForInput=false cần khóa lỗi trước khi nhả khóa transition.
+
+Fade mặc định exit **150 ms**, enter **200 ms**, Linear; minimum hold / indicator display đều **0**. Sau **350 ms** còn chờ, indicator fade **100 ms**; ready thì enter ngay. Duration là lựa chọn thiết kế tham khảo [Material motion tokens](https://m3.material.io/styles/motion/easing-and-duration/tokens-specs); delay indicator là lựa chọn UX chưa benchmark. Không ETA hay timeout-success.
+
+## Hướng dẫn nhanh
+
+1. Dev thả scene vào build list, bật/tắt, chọn First hoặc kéo thứ tự trong **Order and enable scenes**. Trang ghi rõ global list/profile override. Generate tự chạy khi đầu vào đổi; **Generate Scenes** là thao tác explicit.
+2. Game dùng pack không gọi thẳng SceneManager; mọi chuyển scene qua SceneSdk trên Unity thread. Warning **RSC001** chỉ lời gọi thay thế cho `LoadScene` / `LoadSceneAsync` / `SetActiveScene` / `UnloadScene` / `UnloadSceneAsync` (mọi overload, alias và method group) trong assembly tham chiếu `RiseOn.Scene` hoặc `RiseOn.Scene.Core`; các assembly của chính pack được miễn. Dev có thể tắt cục bộ bằng `#pragma warning disable RSC001` rồi bật lại bằng `#pragma warning restore RSC001`.
+
+Nếu Current hoặc additive handle bị gỡ ngoài SDK, request trả NotReady với GUID/exact handle và ReadyForInput=false trước Started/native work. Dev sửa luồng gọi scene; pack giữ ownership để lỗi hiện rõ, không nhận lại active scene hoặc load bù.
+
+```csharp
+using RiseOn.Scene;
+
+SceneResult result = await SceneSdk.Load(Scenes.Gameplay);
+if (result.Outcome is not SceneOutcome.Succeeded) return;
+await SceneSdk.Reload();
+SceneResult shared = await SceneSdk.LoadAdditive(Scenes.SharedWorld);
+await SceneSdk.Unload(shared.Handle);
+```
+
+3. Default Fade dùng ngay; tạo settings trong Resources để lưu lựa chọn. Chọn [preset](Runtime/Transitions/Assets/Presets); **Create effect presets** tạo bản project để sửa. Ưu tiên request → directed pair → target → default; pure Unload dùng source → default.
+4. Artist/tác giả effect đọc [authoring](Runtime/Transitions/README.md), duplicate prefab hoặc import [Custom Effects](Samples~/CustomEffects/README.md) trong Package Manager.
+5. Dev bật hai bước `SceneSdk.Boot.Load` / `.Activate` tại Bootstrapper, tắt hai scene steps thường, gán LoadingSceneBinding và BootLoadingExit. Home load dưới loading; loading rời sau readiness. Xem [Boot](Runtime/Boot/README.md).
+
+Game author target Continuous chưa lộ; tự quản camera/listener/EventSystem và async readiness. Scene không tự ẩn roots hoặc đợi async Start. Next-frame + end-of-frame là engine barrier; logic test batchmode không chứng minh GPU/display hoặc no-flash.
+
+## Thành phần
+
+| Thành phần | Người đọc và nhiệm vụ |
+|---|---|
+| [Identity](Runtime/Identity/README.md) | Dev dùng SceneId và generated Scenes |
+| [Operations](Runtime/Operations/README.md) | Dev xử lý kết quả, cancellation, lifetime |
+| [Hooks](Runtime/Hooks/README.md) | Tác giả pack sống theo app |
+| [Transitions](Runtime/Transitions/README.md) | Artist và tác giả effect |
+| [Boot](Runtime/Boot/README.md) | Dev phối hợp startup/native ad |
+| [Editor](Editor/README.md) | Dev cấu hình/custom build |
+| [Tests](Tests/README.md) | Người kiểm batchmode và giới hạn |
+
+## Lịch sử thay đổi
+
+Người nâng cấp đọc [CHANGELOG.md](CHANGELOG.md).
+
+## Giấy phép
+
+[MIT](LICENSE.md), RiseOn Game Studio.

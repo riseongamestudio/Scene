@@ -1,0 +1,25 @@
+{
+  "name": "RiseOn.Scene.Editor",
+  "rootNamespace": "RiseOn.Scene.Editor",
+  "references": [
+    "RiseOn.Scene.Core",
+    "RiseOn.Scene",
+    "RiseOn.Bootstrapper",
+    "RiseOn.Bootstrapper.CommonSteps",
+    "RiseOn.Bootstrapper.Editor",
+    "RiseOn.Utils.Editor",
+    "RiseOn.Transitions",
+    "RiseOn.Serializables",
+    "LitMotion",
+    "UnityEngine.UI",
+    "Sirenix.OdinInspector.Attributes",
+    "Sirenix.OdinInspector.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "autoReferenced": true
+}

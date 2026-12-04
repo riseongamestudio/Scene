@@ -1,0 +1,88 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using RiseOn.Bootstrapper;
+using UnityEngine;
+
+namespace RiseOn.Scene {
+    public static partial class SceneSdk {
+        public static class Boot {
+            public static LoadStep Load { get; } = new();
+            public static ActivateStep Activate { get; } = new();
+            private static SceneId initial;
+            private static bool routed, acquired, skipped;
+            private static long session;
+            public static void SetInitialDestination(SceneId destination) {
+                SceneRuntime.CheckThread();
+                if (routed || acquired || IsTransitioning) throw new InvalidOperationException("Choose the initial destination once, before Scene Boot Load acquires its operation.");
+                if (destination.IsEmpty) throw new ArgumentException("Choose an enabled scene.", nameof(destination));
+                initial = destination; routed = true;
+            }
+            [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+            private static void Reset() { initial = default; routed = acquired = skipped = false; session = 0; SceneBootSettings.Clear(); }
+
+            public enum LoadStage { Resources, Load }
+            public enum ActivateStage { Present }
+            public class LoadStep : BootStep {
+                public override BootStepSettings Settings => SceneBootSettings.Current.load;
+                public override UnityEngine.Object SettingsOwner => SceneBootSettings.Current;
+                public override string Name => "Scene: prepare Home";
+                public override string Lane => "SceneQueue";
+                public override bool CanRetry => true;
+                public override void Declare(BootDeclaration declaration) { declaration.Stages<LoadStage>(); }
+                public override IEnumerable<string> Validate() {
+                    var settings = SceneBootSettings.Current;
+                    if (settings.load.Enabled != settings.activate.Enabled) yield return "Enable both Scene Load and Activate, or disable both.";
+                    if (settings.load.Background || settings.activate.Background) yield return "Scene Boot steps must be blocking.";
+                    if (!settings.load.Enabled) yield break;
+                    if (settings.loading.IsEmpty || settings.destination.IsEmpty || settings.loading == settings.destination) yield return "Choose different enabled loading and Home scenes.";
+                    if (settings.loadingExit == null || settings.loadingExit.Kind is not SceneTransitionKind.Continuous) yield return "Choose BootLoadingExit or a Continuous loading exit prefab.";
+                }
+                public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
+                    context.Begin(LoadStage.Resources);
+                    if (IsTransitioning) return Failure("Prepare", new InvalidOperationException("An earlier Scene operation has not settled. Retry after cleanup."));
+                    session = context.Session; acquired = true;
+                    var settings = SceneBootSettings.Current;
+                    var stage = LoadStage.Resources;
+                    var result = await SceneRuntime.PrepareBoot(settings.loading, routed ? initial : settings.destination, settings.loadingExit, token, (phase, fraction) => {
+                        var next = phase is ScenePhase.PreparingResources ? LoadStage.Resources : LoadStage.Load;
+                        if (next != stage) { stage = next; context.Begin(stage); }
+                        context.Progress(fraction);
+                    });
+                    skipped = result.Reason is "NotStartedFromLoadingScene";
+                    if (skipped) return BootResult.Skipped("NotStartedFromLoadingScene", true);
+                    if (result.Outcome is SceneOutcome.Succeeded) { context.Progress(1); return BootResult.Succeeded(); }
+                    return Convert(result, result.ReadyForInput && !IsTransitioning);
+                }
+                public override Task<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
+                    if (action is not BootAction.Retry) throw new InvalidOperationException("Scene preparation supports Retry only after settle.");
+                    return ExecuteAsync(context, token);
+                }
+            }
+            public class ActivateStep : BootStep {
+                public override BootStepSettings Settings => SceneBootSettings.Current.activate;
+                public override UnityEngine.Object SettingsOwner => SceneBootSettings.Current;
+                public override string Name => "Scene: present Home";
+                public override void Declare(BootDeclaration declaration) { declaration.Requires(Load); declaration.Stages<ActivateStage>(); }
+                public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
+                    context.Begin(ActivateStage.Present);
+                    if (context.Session != session) return Failure("Present", new InvalidOperationException("Scene preparation belongs to another Boot session."));
+                    if (skipped) return BootResult.Skipped("NotStartedFromLoadingScene", true);
+                    var result = await SceneRuntime.ActivateBoot(token);
+                    return Convert(result);
+                }
+            }
+            private static BootResult Convert(SceneResult result, bool retry = false) {
+                return result.Outcome switch {
+                    SceneOutcome.Succeeded => BootResult.Succeeded(),
+                    SceneOutcome.Canceled => BootResult.Canceled(result.Reason ?? "Scene operation canceled"),
+                    _ => Failure(result.Phase.ToString(), result.Exception ?? new InvalidOperationException(result.Reason ?? result.Outcome.ToString()), retry)
+                };
+            }
+            private static BootResult Failure(string phase, Exception error, bool retry = false) {
+                return BootResult.Failed(new BootFailure("RiseOn.Scene", "SceneOperationFailed", phase, "Scene could not open", error.Message, retry ? new[] { BootAction.Retry } : Array.Empty<BootAction>(), exception: error));
+            }
+        }
+    }
+}

@@ -1,0 +1,13 @@
+# Bootstrapper integration
+
+[Về tổng quan](../../README.md)
+
+Dev mở Bootstrapper, tạo RiseOnSceneBootSettings trong Resources, bật cả Scene: prepare Home và Scene: present Home, tắt hai common scene steps. Gán loading, initial destination (thường Home), BootLoadingExit prefab; loading đứng đầu effective build list. Loading scene có đúng một SceneVisualBinding, là LoadingSceneBinding trỏ CanvasGroup chứa art trong chính scene đó, nền khớp Home. Validator kiểm scene asset đã lưu và cho nút mở scene khi thiếu binding hoặc reference. Không thêm cover đen loading→Home.
+
+Load giữ Started/input, await Prepare, Exit tới waiting visual, load additive tới 0.9 giữ activation. App owner giữ context/handle/host. Activate requires Load: mở gate, activation + frame/layout, Enter outro 200 ms, nhận Home, unload exact loading, SourceUnloaded, frame cuối/cleanup/Ended.
+
+Ads.Launch có thể ở giữa; Ads/Boot đợi closed thật. Unity assets cho bước chen giữa cần load trước gate. Scene không chọn pacing/eligibility hoặc coi focus là ad dismissal. Bước route có kiểu trước Load gọi SceneSdk.Boot.SetInitialDestination(Scenes.Tutorial) đúng một lần; không đổi target prepared. Không await BootSdk.Completed trong step.
+
+Play thẳng gameplay: cả hai Skipped(NotStartedFromLoadingScene), Current nhận active, không reload Home. Retry Load chỉ khi owner cũ settle; không retry giả sau irreversible handoff. Cancel giữa hai bước drain native và Ended sau cleanup.
+
+Core assembly RiseOn.Scene.Core không tham chiếu Boot. Assembly tích hợp RiseOn.Scene chứa facade SceneSdk + nested Boot, tham chiếu Core và RiseOn.Bootstrapper. C# không cho nested partial type trải hai assembly; facade tại integration giữ đúng SceneSdk.Boot và tránh circular references. Consumer tham chiếu cả RiseOn.Scene và RiseOn.Scene.Core.

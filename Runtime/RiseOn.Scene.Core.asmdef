@@ -1,0 +1,15 @@
+{
+  "name": "RiseOn.Scene.Core",
+  "rootNamespace": "RiseOn.Scene.Core",
+  "references": [
+    "UnityEngine.UI",
+    "RiseOn.Transitions",
+    "RiseOn.Utils",
+    "LitMotion"
+  ],
+  "includePlatforms": [],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "autoReferenced": true
+}

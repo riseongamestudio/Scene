@@ -1,0 +1,20 @@
+name: Scene analyzer
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  analyzer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.408
+      - run: dotnet new globaljson --sdk-version 8.0.408 --roll-forward disable
+      - run: ./tools/build-analyzer.ps1 -Check
+        shell: pwsh
+      - run: dotnet restore Generator~/Tests/AnalyzerChecks.csproj --locked-mode
+      - run: dotnet run --project Generator~/Tests/AnalyzerChecks.csproj -c Release --no-restore
