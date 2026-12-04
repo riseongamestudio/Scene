@@ -28,7 +28,7 @@ Package `com.riseon.scene`, namespace `RiseOn.Scene`. Một Current và các add
 | `com.unity.modules.screencapture` 1.0.0 | Module Unity, theo `package.json` | Một GPU snapshot khi chọn Crossfade |
 | `com.unity.modules.imgui` 1.0.0 | Module Unity, theo `package.json` | Project Settings |
 
-“Tự cài” là Package Manager lấy version dependency từ registry của project, kể cả khi cài bằng Git URL. Bootstrapper 1.0.0 cần được phát hành trước Scene; khi phát triển local, project thêm dependency file: tới repo Bootstrapper.
+“Tự cài” là Package Manager lấy version dependency từ registry của project, kể cả khi cài bằng Git URL. Bootstrapper 1.0.0 đã có trên registry RiseOn; khi phát triển local, project thêm dependency file: tới repo Bootstrapper.
 
 ## Cài đặt
 
@@ -46,7 +46,7 @@ Dev thêm registry và dependency vào `Packages/manifest.json`:
 ```
 <!-- /riseon:self-install -->
 
-Pack đang phát triển; chưa xác nhận remote/release/registry của Scene. Git URL: `https://github.com/riseongamestudio/Scene.git`; local: `"com.riseon.scene": "file:D:/Unity/Projects/Scene"`. Git vẫn lấy dependency theo version từ registry; phụ thuộc RiseOn gián tiếp gồm Serializables và Utils.LitMotion. Người phát hành đọc [CONTRIBUTING](https://github.com/riseongamestudio/Scene/blob/main/CONTRIBUTING.md).
+Dev cài bằng registry theo cấu hình trên. Git URL: `https://github.com/riseongamestudio/Scene.git`; local: `"com.riseon.scene": "file:D:/Unity/Projects/Scene"`. Git vẫn lấy dependency theo version từ registry; phụ thuộc RiseOn gián tiếp gồm Serializables và Utils.LitMotion. Người phát hành đọc [CONTRIBUTING](https://github.com/riseongamestudio/Scene/blob/v1.0.0/CONTRIBUTING.md).
 
 ## Tổng quan
 

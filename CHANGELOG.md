@@ -4,6 +4,8 @@ Theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Người dùng đ
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-04
+
 ### Added
 
 - SceneId GUID, exact handles và generated Scenes theo effective Build Profile.

@@ -13,7 +13,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.408
-      - run: dotnet new globaljson --sdk-version 8.0.408 --roll-forward disable
       - run: ./tools/build-analyzer.ps1 -Check
         shell: pwsh
       - run: dotnet restore Generator~/Tests/AnalyzerChecks.csproj --locked-mode
