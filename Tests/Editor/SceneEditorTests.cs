@@ -164,7 +164,7 @@ namespace RiseOn.Scene.Editor.Tests {
         [Test] public void EditingGlobalBuildListIsOneUndo() {
             var before = EditorBuildSettings.scenes.Select(scene => scene.path).ToArray();
             try {
-                SceneSettingsProvider.SetScenes(EditorBuildSettings.scenes.Reverse().ToArray()); Undo.FlushUndoRecordObjects();
+                new SceneSettingsProvider().SetScenes(EditorBuildSettings.scenes.Reverse().ToArray()); Undo.FlushUndoRecordObjects();
                 Assert.That(EditorBuildSettings.scenes.Select(scene => scene.path), Is.EqualTo(before.Reverse()));
                 Undo.PerformUndo(); Assert.That(EditorBuildSettings.scenes.Select(scene => scene.path), Is.EqualTo(before));
             } finally { EditorBuildSettings.scenes = before.Select(path => new EditorBuildSettingsScene(path, true)).ToArray(); SceneBuild.Generate(); }

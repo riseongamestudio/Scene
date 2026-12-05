@@ -13,8 +13,6 @@ namespace RiseOn.Scene.Editor {
         public void Draw(BootStep step) {
             var settings = SceneBootSettings.Current;
             if (!AssetDatabase.Contains(settings) && GUILayout.Button("Create Scene Boot settings")) SceneSettingsProvider.SaveSettings(settings, SceneBootSettings.ResourcePath);
-            var common = RiseOn.Bootstrapper.SceneSdk.Boot.Load.Settings.Enabled || RiseOn.Bootstrapper.SceneSdk.Boot.Activate.Settings.Enabled;
-            if (settings.load.Enabled && common) EditorGUILayout.HelpBox("Disable Bootstrapper's common scene steps when enabling the Scene pair.", MessageType.Error);
             if (step is SceneSdk.Boot.LoadStep) {
                 var data = new SerializedObject(settings); data.Update();
                 EditorGUILayout.PropertyField(data.FindProperty("loading"), new GUIContent("Loading scene"));

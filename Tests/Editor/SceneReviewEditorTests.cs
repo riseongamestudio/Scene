@@ -52,12 +52,7 @@ namespace RiseOn.Scene.Editor.Tests {
             var oldExit = settings.loadingExit;
             var oldLoad = settings.load.Enabled;
             var oldActivate = settings.activate.Enabled;
-            var commonLoad = RiseOn.Bootstrapper.SceneSdk.Boot.Load.Settings;
-            var commonActivate = RiseOn.Bootstrapper.SceneSdk.Boot.Activate.Settings;
-            var oldCommonLoad = commonLoad.Enabled;
-            var oldCommonActivate = commonActivate.Enabled;
             try {
-                commonLoad.Enabled = commonActivate.Enabled = false;
                 settings.load.Enabled = settings.activate.Enabled = true;
                 settings.loading = new SceneId(AssetDatabase.AssetPathToGUID("Assets/SceneTests/Source.unity"));
                 settings.destination = new SceneId(AssetDatabase.AssetPathToGUID("Assets/SceneTests/Target.unity"));
@@ -68,7 +63,6 @@ namespace RiseOn.Scene.Editor.Tests {
             } finally {
                 settings.loading = oldLoading; settings.destination = oldDestination; settings.loadingExit = oldExit;
                 settings.load.Enabled = oldLoad; settings.activate.Enabled = oldActivate;
-                commonLoad.Enabled = oldCommonLoad; commonActivate.Enabled = oldCommonActivate;
             }
         }
         [Test] public void IndicatorWithItsDocumentedRequiredComponentsMustNotThrowDuringLayout() {

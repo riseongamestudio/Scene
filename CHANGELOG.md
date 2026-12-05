@@ -4,6 +4,23 @@ Theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Người dùng đ
 
 ## [Unreleased]
 
+Version đề xuất cho người phát hành: **2.0.0** (major do dependency Bootstrapper 3.0.0).
+
+### Changed
+
+- Dev dùng `RiseOn.Scene.SceneSdk` và cặp Scene Boot Load/Activate duy nhất; dev không cần tắt common steps của Bootstrapper. Contract BootStep không đổi.
+- Dev tạo Scene settings và Scene Boot settings bằng một nút tại `Assets/RiseOn/Scene/Resources`; preset project tạo tại `Assets/RiseOn/Scene/Presets`, catalog sinh tại `Assets/RiseOn/Scene/Generated`.
+- Dev xóa build scene bằng IconButton/SdfIconType.X chung, tooltip Remove build scene; xác nhận vẫn nêu ảnh hưởng tới caller.
+- Dev đọc đúng phạm vi nút Apply scene catalog, Refactor callers and apply catalog, Revert last catalog and callers; Revert hỏi xác nhận và giữ tên asset/build list. Dev rời trang còn sửa build list/preview chọn Apply catalog and callers hoặc Discard build list edits; Discard giữ nguyên scene assets và file đã Apply.
+- Dev Discard build list để khôi phục global list qua `globalScenes` và từng profile đã sửa cùng Override mode, kể cả sau khi chuyển profile. Đổi profile đơn thuần không tính là chỉnh sửa; Discard không đổi active profile và không ghi catalog.
+- Dev cài Utils 5.1.1 và Bootstrapper 3.0.0 tối thiểu; người phát hành chờ Bootstrapper 3.0.0 served. Dev build desktop/WebGL qua validator cấu hình, không có chặn theo target.
+
+### Nâng cấp
+
+- Dev chuyển generated folder cũ `Assets/Generated/RiseOn/Scene` sang `Assets/RiseOn/Scene/Generated`, giữ `.meta`, trước khi Apply scene catalog để tránh hai assembly/generated type trùng nhau.
+- Dev chuyển `RiseOnSceneSettings.asset` và `RiseOnSceneBootSettings.asset` từ Resources cũ sang `Assets/RiseOn/Scene/Resources`, giữ `.meta`. Tool không tự chuyển file cũ.
+- Dev nâng Bootstrapper lên 3.0.0; thay predecessor dùng facade cũ của Bootstrapper bằng `RiseOn.Scene.SceneSdk.Boot.Load` / `.Activate` và cấu hình loading/đích trong owner Scene.
+
 ## [1.1.1] - 2026-12-05
 
 ### Changed

@@ -15,7 +15,7 @@ using UnityEngine;
 namespace RiseOn.Scene.Editor {
     /// <summary>Custom build scripts generate before compilation, then validate their final scene paths.</summary>
     public static class SceneBuild {
-        internal const string Directory = "Assets/Generated/RiseOn/Scene";
+        internal const string Directory = "Assets/RiseOn/Scene/Generated";
         internal const string CodePath = Directory + "/Scenes.g.cs";
         private static readonly HashSet<string> keywords = new(("__arglist __makeref __reftype __refvalue abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null object operator out override params private protected public readonly ref return sbyte sealed short sizeof stackalloc static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while record required file scoped").Split(' '));
         internal readonly struct Entry {
@@ -27,7 +27,7 @@ namespace RiseOn.Scene.Editor {
         internal static EditorBuildSettingsScene[] Effective {
             get { return ReadScenes(BuildProfile.GetActiveBuildProfile()); }
         }
-        internal static EditorBuildSettingsScene[] ReadScenes(BuildProfile profile) { return profile != null && profile.overrideGlobalScenes ? profile.scenes : EditorBuildSettings.scenes; }
+        internal static EditorBuildSettingsScene[] ReadScenes(BuildProfile profile) { return profile != null && profile.overrideGlobalScenes ? profile.scenes : EditorBuildSettings.globalScenes; }
         internal static string Identifier(string path) {
             var value = Regex.Replace(System.IO.Path.GetFileNameWithoutExtension(path), "[^A-Za-z0-9_]", "_");
             if (value.Length is 0 || char.IsDigit(value[0])) value = "_" + value;
@@ -98,7 +98,6 @@ namespace RiseOn.Scene.Editor {
             var boot = SceneBootSettings.Current;
             if (boot.load.Enabled || boot.activate.Enabled) {
                 foreach (var error in SceneSdk.Boot.Load.Validate()) yield return new Issue(error, boot, "load");
-                if (RiseOn.Bootstrapper.SceneSdk.Boot.Load.Settings.Enabled || RiseOn.Bootstrapper.SceneSdk.Boot.Activate.Settings.Enabled) yield return new Issue("Disable Bootstrapper common scene steps when enabling the Scene Boot pair.", boot, "load");
                 if (SceneBuild.Effective.FirstOrDefault(scene => scene.enabled)?.path != AssetDatabase.GUIDToAssetPath(boot.loading.Guid)) yield return new Issue("The configured loading scene must be first in the effective Build Profile.", boot, "build");
                 if (!SceneBuild.Effective.Any(scene => scene.enabled && AssetDatabase.AssetPathToGUID(scene.path) == boot.destination.Guid)) yield return new Issue("The initial Boot destination must be enabled in the effective Build Profile.", boot, "destination");
                 if (boot.loadingExit is BootLoadingExit && InspectLoading(boot) is Issue bindingIssue) yield return bindingIssue;

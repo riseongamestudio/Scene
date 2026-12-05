@@ -19,7 +19,54 @@ namespace RiseOn.Scene.Editor {
         [SettingsProvider] private static SettingsProvider Create() { return new SceneSettingsProvider(); }
         [MenuItem("RiseOn/Scene/Settings")]
         private static void Open() { SettingsService.OpenProjectSettings("Project/RiseOn/Scene"); }
-        public override void OnDeactivate() { preview?.Dispose(); preview = null; }
+        private EditorBuildSettingsScene[] initialGlobalScenes;
+        private readonly Dictionary<BuildProfile, (EditorBuildSettingsScene[] Scenes, bool Override)> initialProfiles = new();
+        public override void OnActivate(string searchContext, UnityEngine.UIElements.VisualElement rootElement) { AcceptBuildList(); }
+        internal bool HasPendingBuildList => initialGlobalScenes != null && (!SameScenes(EditorBuildSettings.globalScenes, initialGlobalScenes)
+            || initialProfiles.Any(pair => pair.Key != null && (pair.Key.overrideGlobalScenes != pair.Value.Override || !SameScenes(pair.Key.scenes, pair.Value.Scenes))));
+        private void AcceptBuildList() {
+            initialGlobalScenes = CopyScenes(EditorBuildSettings.globalScenes);
+            initialProfiles.Clear(); CaptureProfile();
+        }
+        private void CaptureProfile() {
+            var profile = BuildProfile.GetActiveBuildProfile();
+            if (profile != null && !initialProfiles.ContainsKey(profile)) initialProfiles.Add(profile, (CopyScenes(profile.scenes), profile.overrideGlobalScenes));
+        }
+        private static bool SameScenes(EditorBuildSettingsScene[] first, EditorBuildSettingsScene[] second) {
+            return first.Select(scene => (scene.path, scene.enabled)).SequenceEqual(second.Select(scene => (scene.path, scene.enabled)));
+        }
+        private static EditorBuildSettingsScene[] CopyScenes(EditorBuildSettingsScene[] scenes) {
+            return scenes.Select(scene => new EditorBuildSettingsScene(scene.path, scene.enabled)).ToArray();
+        }
+        internal void ResolvePendingBuildList(bool apply) {
+            if (apply) SceneCatalogEditing.Apply(SceneCatalogEditing.PreviewRenames());
+            else {
+                if (!SameScenes(EditorBuildSettings.globalScenes, initialGlobalScenes)) {
+                    var global = UnityEngine.Resources.FindObjectsOfTypeAll<EditorBuildSettings>().FirstOrDefault();
+                    if (global == null) throw new InvalidOperationException("Unity's global build settings object is unavailable for Undo.");
+                    Undo.RegisterCompleteObjectUndo(global, "Discard unapplied global scene list edits");
+                    EditorBuildSettings.globalScenes = CopyScenes(initialGlobalScenes);
+                }
+                foreach (var pair in initialProfiles) {
+                    var profile = pair.Key;
+                    if (profile == null || (profile.overrideGlobalScenes == pair.Value.Override && SameScenes(profile.scenes, pair.Value.Scenes))) continue;
+                    Undo.RegisterCompleteObjectUndo(profile, "Discard unapplied profile scene list edits");
+                    profile.scenes = CopyScenes(pair.Value.Scenes);
+                    profile.overrideGlobalScenes = pair.Value.Override;
+                    EditorUtility.SetDirty(profile); DeferredSave.Request(profile);
+                }
+            }
+            renamePreview = null; AcceptBuildList();
+        }
+        public override void OnDeactivate() {
+            try {
+                if (HasPendingBuildList || renamePreview != null) {
+                    var apply = EditorUtility.DisplayDialog("Unapplied Scene catalog edits", "Apply the current scene catalog and any previewed caller renames, or discard build list edits made on this page. Discard leaves scene assets, already applied files and transition settings unchanged.", "Apply catalog and callers", "Discard build list edits");
+                    ResolvePendingBuildList(apply);
+                }
+            } catch (Exception error) { Debug.LogException(error); }
+            finally { preview?.Dispose(); preview = null; }
+        }
         public override void OnGUI(string searchContext) {
             EditorGUIUtility.labelWidth = Mathf.Min(150, EditorGUIUtility.currentViewWidth * .4f);
             scroll = EditorGUILayout.BeginScrollView(scroll);
@@ -45,12 +92,7 @@ namespace RiseOn.Scene.Editor {
                     GUI.SetNextControlName("indicator"); EditorGUILayout.PropertyField(data.FindProperty("indicator"), new GUIContent("Status View Prefab", "Passive uGUI view. Empty uses the built-in light/dark stage label. Appears after 350 ms of waiting, fading for 100 ms."));
                     if (data.ApplyModifiedProperties()) DeferredSave.Request(settings);
                     if (GUILayout.Button("Create effect presets")) {
-                        var folder = EditorUtility.SaveFolderPanel("Create editable Scene presets", "Assets", "SceneTransitions");
-                        if (!string.IsNullOrEmpty(folder)) {
-                            var relative = FileUtil.GetProjectRelativePath(folder);
-                            if (!relative.StartsWith("Assets/", StringComparison.Ordinal)) throw new InvalidOperationException("Choose a folder inside Assets.");
-                            ScenePresetAssets.Create(relative);
-                        }
+                        ScenePresetAssets.Create("Assets/RiseOn/Scene/Presets");
                     }
                 }
             }
@@ -77,32 +119,33 @@ namespace RiseOn.Scene.Editor {
 
             static void DrawScenes(SceneSettingsProvider context) {
                 using var section = new Section("Build scenes", "This is the effective Build Profile list, not a second catalog.");
+                context.CaptureProfile();
                 var profile = BuildProfile.GetActiveBuildProfile();
                 EditorGUILayout.LabelField("Active profile", profile != null ? profile.name : "Global scene list");
                 if (profile != null) {
                     EditorGUI.BeginChangeCheck();
                     var own = EditorGUILayout.Toggle("Override global scenes", profile.overrideGlobalScenes);
-                    if (EditorGUI.EndChangeCheck()) { Undo.RecordObject(profile, "Override scene list"); profile.overrideGlobalScenes = own; EditorUtility.SetDirty(profile); DeferredSave.Request(profile); }
+                    if (EditorGUI.EndChangeCheck()) context.SetOverride(own);
                 }
                 EditorGUILayout.HelpBox(profile != null && profile.overrideGlobalScenes ? "Editing this profile's scene list. Switching profiles can change the generated Scenes API." : "Editing the shared global scene list. Switching profiles can change the generated Scenes API.", MessageType.Info);
                 var scenes = SceneBuild.Effective;
                 foreach (var scene in scenes) {
                     using (new EditorGUILayout.HorizontalScope()) {
                         var enabled = EditorGUILayout.Toggle(scene.enabled, GUILayout.Width(18));
-                        if (enabled != scene.enabled) SetScenes(scenes.Select(item => new EditorBuildSettingsScene(item.path, item == scene ? enabled : item.enabled)).ToArray());
+                        if (enabled != scene.enabled) context.SetScenes(scenes.Select(item => new EditorBuildSettingsScene(item.path, item == scene ? enabled : item.enabled)).ToArray());
                         var asset = AssetDatabase.LoadAssetAtPath<SceneAsset>(scene.path);
                         var picked = (SceneAsset)EditorGUILayout.ObjectField(asset, typeof(SceneAsset), false);
                         if (picked != asset) {
                             if (picked == null) {
-                                if (EditorUtility.DisplayDialog("Remove build scene?", scene.path + "\nGenerated callers and SceneId references may need updating.", "Remove", "Keep")) SetScenes(scenes.Where(item => item != scene).ToArray());
+                                if (EditorUtility.DisplayDialog("Remove build scene?", scene.path + "\nGenerated callers and SceneId references may need updating.", "Remove", "Keep")) context.SetScenes(scenes.Where(item => item != scene).ToArray());
                             } else {
                                 var path = AssetDatabase.GetAssetPath(picked);
                                 if (scenes.Any(item => item.path == path)) EditorUtility.DisplayDialog("Scene already listed", path + " is already in this build list.", "OK");
-                                else SetScenes(scenes.Select(item => item == scene ? new EditorBuildSettingsScene(path, item.enabled) : item).ToArray());
+                                else context.SetScenes(scenes.Select(item => item == scene ? new EditorBuildSettingsScene(path, item.enabled) : item).ToArray());
                             }
                         }
-                        if (GUILayout.Button("First", GUILayout.Width(40))) SetScenes(new[] { new EditorBuildSettingsScene(scene.path, true) }.Concat(scenes.Where(item => item != scene)).ToArray());
-                        if (GUILayout.Button("×", GUILayout.Width(20)) && EditorUtility.DisplayDialog("Remove build scene?", scene.path + "\nGenerated callers and SceneId references may need updating.", "Remove", "Keep")) SetScenes(scenes.Where(item => item != scene).ToArray());
+                        if (GUILayout.Button("First", GUILayout.Width(40))) context.SetScenes(new[] { new EditorBuildSettingsScene(scene.path, true) }.Concat(scenes.Where(item => item != scene)).ToArray());
+                        if (Section.IconButton(GUILayoutUtility.GetRect(20, EditorGUIUtility.singleLineHeight, GUILayout.Width(20)), SdfIconType.X, "Remove build scene") && EditorUtility.DisplayDialog("Remove build scene?", scene.path + "\nGenerated callers and SceneId references may need updating.", "Remove", "Keep")) context.SetScenes(scenes.Where(item => item != scene).ToArray());
                     }
                 }
                 var drop = GUILayoutUtility.GetRect(0, 32, GUILayout.ExpandWidth(true));
@@ -110,14 +153,14 @@ namespace RiseOn.Scene.Editor {
                 if (drop.Contains(Event.current.mousePosition) && Event.current.type is EventType.DragUpdated or EventType.DragPerform) {
                     var assets = DragAndDrop.objectReferences.OfType<SceneAsset>().Select(AssetDatabase.GetAssetPath).Where(path => !scenes.Any(scene => scene.path == path)).Distinct().ToArray();
                     DragAndDrop.visualMode = assets.Length > 0 ? DragAndDropVisualMode.Copy : DragAndDropVisualMode.Rejected;
-                    if (Event.current.type is EventType.DragPerform && assets.Length > 0) { DragAndDrop.AcceptDrag(); SetScenes(scenes.Concat(assets.Select(path => new EditorBuildSettingsScene(path, true))).ToArray()); }
+                    if (Event.current.type is EventType.DragPerform && assets.Length > 0) { DragAndDrop.AcceptDrag(); context.SetScenes(scenes.Concat(assets.Select(path => new EditorBuildSettingsScene(path, true))).ToArray()); }
                     Event.current.Use();
                 }
                 var order = EditorGUILayout.GetControlRect();
                 if (GUI.Button(order, "Order and enable scenes")) ChoiceSearchWindow.OpenOrder(order, "Build scenes", scenes.Select(scene => new SearchChoice<string>(SceneBuild.Identifier(scene.path), scene.path)),
                     () => SceneBuild.Effective.Where(scene => scene.enabled).Select(scene => scene.path).ToList(), ordered => {
                         var current = SceneBuild.Effective;
-                        SetScenes(ordered.Select(path => new EditorBuildSettingsScene(path, true)).Concat(current.Where(scene => !ordered.Contains(scene.path)).Select(scene => new EditorBuildSettingsScene(scene.path, false))).ToArray());
+                        context.SetScenes(ordered.Select(path => new EditorBuildSettingsScene(path, true)).Concat(current.Where(scene => !ordered.Contains(scene.path)).Select(scene => new EditorBuildSettingsScene(scene.path, false))).ToArray());
                     });
                 using (new EditorGUILayout.HorizontalScope()) {
                     if (GUILayout.Button("Build Profiles")) OpenProfiles();
@@ -127,17 +170,20 @@ namespace RiseOn.Scene.Editor {
                 try { SceneBuild.Validate(scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray()); }
                 catch { stale = true; }
                 EditorGUILayout.LabelField("Generated API", stale ? "Apply required" : "Up to date");
-                EditorGUILayout.HelpBox("Apply writes the catalog. Preview renames lists symbol-bound caller edits; Refactor and Apply writes those callers and the catalog together. Revert restores the last apply, including callers; asset names and build lists stay as edited.", MessageType.Info);
+                EditorGUILayout.HelpBox("Apply writes the catalog. Preview renames lists symbol-bound caller edits; Refactor and Apply writes those callers and the catalog together. Revert last catalog and callers restores the last apply; scene assets and the build list keep their current edits.", MessageType.Info);
                 if (GUILayout.Button("Preview renames")) EditCatalog(context, () => context.renamePreview = SceneCatalogEditing.PreviewRenames());
                 if (context.renamePreview != null) {
                     foreach (var rename in context.renamePreview.renames) EditorGUILayout.LabelField(rename.From + " → " + rename.To, EditorStyles.wordWrappedLabel);
                     foreach (var path in context.renamePreview.callers?.Paths ?? Array.Empty<string>()) EditorGUILayout.LabelField(path, EditorStyles.wordWrappedLabel);
-                    if (GUILayout.Button("Refactor and Apply")) EditCatalog(context, () => { SceneCatalogEditing.Apply(context.renamePreview); context.renamePreview = null; });
+                    if (GUILayout.Button("Refactor callers and apply catalog")) EditCatalog(context, () => { SceneCatalogEditing.Apply(context.renamePreview); context.renamePreview = null; context.AcceptBuildList(); });
                 }
-                if (GUILayout.Button("Apply")) EditCatalog(context, () => { SceneBuild.Generate(); context.renamePreview = null; });
+                if (GUILayout.Button("Apply scene catalog")) EditCatalog(context, () => { SceneBuild.Generate(); context.renamePreview = null; context.AcceptBuildList(); });
                 var revertProblem = SceneCatalogEditing.RevertProblem();
                 using (new EditorGUI.DisabledScope(revertProblem != null)) {
-                    if (GUILayout.Button(new GUIContent("Revert", revertProblem ?? "Restore the last catalog apply and its caller edits."))) EditCatalog(context, () => { SceneCatalogEditing.Revert(); context.renamePreview = null; });
+                    if (GUILayout.Button(new GUIContent("Revert last catalog and callers", revertProblem ?? "Restore the last catalog apply and its caller edits."))) {
+                        if (EditorUtility.DisplayDialog("Revert last catalog and callers?", "Restore generated catalog, name mapping and caller files from the last Apply. Scene assets and the build list keep their current edits.", "Revert catalog and callers", "Keep current files"))
+                            EditCatalog(context, () => { SceneCatalogEditing.Revert(); context.renamePreview = null; });
+                    }
                 }
             }
             static void EditCatalog(SceneSettingsProvider context, Action action) {
@@ -175,20 +221,29 @@ namespace RiseOn.Scene.Editor {
                 RepaintUtils.Request();
             }
         }
-        internal static void SetScenes(EditorBuildSettingsScene[] scenes) {
+        internal void SetOverride(bool value) {
+            CaptureProfile();
+            var profile = BuildProfile.GetActiveBuildProfile();
+            Undo.RecordObject(profile, "Override scene list"); profile.overrideGlobalScenes = value;
+            EditorUtility.SetDirty(profile); DeferredSave.Request(profile);
+        }
+        internal void SetScenes(EditorBuildSettingsScene[] scenes) {
+            CaptureProfile();
             var profile = BuildProfile.GetActiveBuildProfile();
             if (profile != null && profile.overrideGlobalScenes) { Undo.RecordObject(profile, "Edit build scenes"); profile.scenes = scenes; EditorUtility.SetDirty(profile); DeferredSave.Request(profile); }
             else {
                 var settings = UnityEngine.Resources.FindObjectsOfTypeAll<EditorBuildSettings>().FirstOrDefault();
                 if (settings == null) throw new InvalidOperationException("Unity's global build settings object is unavailable for Undo.");
                 Undo.RegisterCompleteObjectUndo(settings, "Edit global build scenes");
-                EditorBuildSettings.scenes = scenes;
+                EditorBuildSettings.globalScenes = scenes;
             }
         }
         internal static void SaveSettings(ScriptableObject settings, string name) {
-            var path = EditorUtility.SaveFilePanelInProject("Save Scene settings in Resources", name, "asset", "Choose an Assets/Resources folder.");
-            if (string.IsNullOrEmpty(path)) return;
-            if (!path.Contains("/Resources/") || System.IO.Path.GetFileNameWithoutExtension(path) != name) throw new InvalidOperationException("Use " + name + ".asset in a Resources folder.");
+            if (AssetDatabase.Contains(settings)) return;
+            const string directory = "Assets/RiseOn/Scene/Resources";
+            var path = directory + "/" + name + ".asset";
+            if (System.IO.File.Exists(path)) throw new InvalidOperationException("A different asset already exists at " + path);
+            System.IO.Directory.CreateDirectory(directory); AssetDatabase.Refresh();
             settings.hideFlags = HideFlags.None; AssetDatabase.CreateAsset(settings, path); AssetDatabase.SaveAssetIfDirty(settings);
         }
         private static void OpenProfiles() { EditorApplication.ExecuteMenuItem("File/Build Profiles"); }

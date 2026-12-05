@@ -2,7 +2,7 @@
 
 [Về tổng quan](../../README.md)
 
-Dev mở Bootstrapper, tạo RiseOnSceneBootSettings trong Resources, bật cả Scene: prepare Home và Scene: present Home, tắt hai common scene steps. Gán loading, initial destination (thường Home), BootLoadingExit prefab; loading đứng đầu effective build list. Loading scene có đúng một SceneVisualBinding, là LoadingSceneBinding trỏ CanvasGroup chứa art trong chính scene đó, nền khớp Home. Validator kiểm scene asset đã lưu và cho nút mở scene khi thiếu binding hoặc reference. Không thêm cover đen loading→Home.
+Dev mở Bootstrapper, bấm Create Scene Boot settings để tạo `Assets/RiseOn/Scene/Resources/RiseOnSceneBootSettings.asset`, bật cả Scene: prepare Home và Scene: present Home. Dev dùng duy nhất `RiseOn.Scene.SceneSdk` và cặp step này; Bootstrapper chỉ điều phối, không giữ pipeline/settings scene riêng. Gán loading, initial destination (thường Home), BootLoadingExit prefab; loading đứng đầu effective build list. Loading scene có đúng một SceneVisualBinding, là LoadingSceneBinding trỏ CanvasGroup chứa art trong chính scene đó, nền khớp Home. Validator kiểm scene asset đã lưu và cho nút mở scene khi thiếu binding hoặc reference. Không thêm cover đen loading→Home.
 
 Load giữ Started/input, await Prepare, Exit tới waiting visual, load additive tới 0.9 giữ activation. App owner giữ context/handle/host. Activate requires Load: mở gate, activation + frame/layout, Enter outro 200 ms, nhận Home, unload exact loading, SourceUnloaded, frame cuối/cleanup/Ended.
 
