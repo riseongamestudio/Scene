@@ -32,7 +32,7 @@ namespace RiseOn.Scene.Editor.Tests {
             Assert.Throws<BuildFailedException>(() => SceneBuild.Validate(paths.Reverse().ToArray()));
             Assert.That(bytes.Take(3), Is.EqualTo(new byte[] { 239, 187, 191 })); Assert.That(bytes.Last(), Is.EqualTo((byte)'}'));
         }
-        [Test] public void RenameRemovesMemberAndMoveKeepsGuid() {
+        [Test] public void RenderingDesiredRenameKeepsGuid() {
             const string first = "Assets/SceneTests/RenameMe.unity", moved = "Assets/SceneTests/MovedName.unity";
             AssetDatabase.CopyAsset("Assets/SceneTests/Target.unity", first);
             try {
@@ -182,7 +182,7 @@ namespace RiseOn.Scene.Editor.Tests {
             var boot = SceneBootSettings.Current;
             var enabled = boot.load.Enabled;
             try {
-                settings.sortingOrder = 32767;
+                settings.sortingOrder = 32768;
                 var orderIssue = SceneValidator.Issues().Single(issue => issue.Field is "sortingOrder");
                 Assert.That(orderIssue.Owner, Is.SameAs(settings));
                 boot.load.Enabled = true;

@@ -4,6 +4,20 @@ Theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Người dùng đ
 
 ## [Unreleased]
 
+### Changed
+
+- Dev Apply catalog theo thao tác explicit; rename giữ GUID có Preview renames / Refactor and Apply bằng Utils CodeRename / Revert cho caller, generated code và mapping. Apply chặn xóa/tắt scene còn caller và preview lỗi thời.
+- Dev dùng status mặc định trên platform chưa hỗ trợ nhận lỗi appearance rõ trước khi tạo view; dùng Status View Prefab riêng cho các platform đó.
+
+- Dev cấu hình Effect View Prefab và Status View Prefab tại Project Settings > RiseOn > Scene cho view thụ động xuất hiện trong build thật; preset/custom effect và indicator giữ uGUI.
+- Người chơi thấy status mặc định có surface/text light/dark theo Android uiMode, iOS appearance, Windows app theme hoặc Editor skin; status cập nhật cả khi progress không đổi. Fade nghệ thuật và failure safety cover giữ màu của effect/màu đen bảo vệ.
+- Dev sửa Cover order ngoài dải khuyến nghị 10000–19999; mặc định vẫn 15000. Validator chỉ chặn số vượt phạm vi Canvas -32768–32767.
+
+### Upgrade
+
+- Dev cập nhật Utils tối thiểu 5.0.0 để dùng CodeRename.Preview/Apply. Dev bấm Apply sau khi sửa build list/profile, commit mapping `ProjectSettings/RiseOnSceneNames.json` cùng generated code; project có catalog cũ được nhận mapping từ GUID/member hiện có trước khi áp dụng rename. SceneBuild.Generate giữ chữ ký, nay chặn rename cần preview thay vì tự phá caller.
+- Dev giữ nguyên prefab, SceneIndicator.Render và cấu hình đã serialize; không đổi API runtime. Artist muốn giữ art status riêng gán Status View Prefab; pack không áp theme lên prefab đó.
+
 ## [1.0.0] - 2026-12-04
 
 ### Added

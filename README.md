@@ -20,7 +20,7 @@ Package `com.riseon.scene`, namespace `RiseOn.Scene`. Một Current và các add
 |---|---|---|
 | Unity 6000.3 | Cài Unity Hub | Build Profile, additive scene API và frame barrier |
 | Odin Inspector | Cài tay từ Asset Store | Mọi assembly RiseOn yêu cầu Odin; thiếu chỉ báo Requirements |
-| `com.riseon.utils` 4.0.1 | Tự cài theo `package.json`, registry RiseOn | Settings controls, Undo, deferred save |
+| `com.riseon.utils` 5.0.0 | Tự cài theo `package.json`, registry RiseOn | Settings controls, Undo, deferred save và CodeRename |
 | `com.riseon.transitions` 1.0.0 | Tự cài theo `package.json`, registry RiseOn | Graph authoring, rest, mixer và Slide Offset |
 | `com.riseon.bootstrapper` 1.0.0 | Tự cài theo `package.json`, registry RiseOn | Assembly facade và hai bước Boot |
 | `com.annulusgames.lit-motion` 2.0.2 | Tự cài theo `package.json`, OpenUPM | Scalar clock unscaled, dừng khi app nền |
@@ -50,7 +50,7 @@ Dev cài bằng registry theo cấu hình trên. Git URL: `https://github.com/ri
 
 ## Tổng quan
 
-`Scenes` sinh trong `Assets/Generated/RiseOn/Scene` từ scene enabled của effective Build Profile. GUID giữ identity khi move/rename giữ `.meta`; đổi tên đổi member, callsite cũ lỗi compile. Trùng identifier là lỗi có hai asset, không alias hay gắn số. Inspector SceneId có dropdown và nhận thả SceneAsset enabled.
+`Scenes` sinh trong `Assets/Generated/RiseOn/Scene` từ scene enabled của effective Build Profile. GUID giữ identity khi move/rename giữ `.meta`. Dev bấm **Apply** để sinh catalog; đổi tên scene dùng **Preview renames → Refactor and Apply** để sửa đúng symbol trong caller và sinh API cùng lượt. Pack giữ tên đã áp dụng theo GUID tại `ProjectSettings/RiseOnSceneNames.json`; không tự sinh khi asset/list/profile đổi. **Revert** phục hồi caller, catalog và mapping của lần Apply gần nhất trên máy này; tên asset/build list giữ nguyên, dev hoàn tác chúng riêng khi cần. Revert từ chối nếu file đã bị sửa sau Apply. Trùng identifier là lỗi có hai asset, không alias hay gắn số. Inspector SceneId có dropdown và nhận thả SceneAsset enabled.
 
 Một request nhận quyền trước await đầu; request chồng trả **Busy ngay**. Prepare được await trước native load giữ activation. Cover phát Covered khi kín thật rồi unload nguồn dưới che; Continuous giữ nguồn tới Enter bàn giao, không Covered. Dev kiểm `SceneResult.Outcome` và `ReadyForInput` sau await.
 
@@ -60,7 +60,7 @@ Fade mặc định exit **150 ms**, enter **200 ms**, Linear; minimum hold / ind
 
 ## Hướng dẫn nhanh
 
-1. Dev thả scene vào build list, bật/tắt, chọn First hoặc kéo thứ tự trong **Order and enable scenes**. Trang ghi rõ global list/profile override. Generate tự chạy khi đầu vào đổi; **Generate Scenes** là thao tác explicit.
+1. Dev thả scene vào build list, bật/tắt, chọn First hoặc kéo thứ tự trong **Order and enable scenes**. Trang ghi rõ global list/profile override. Dev bấm **Apply** sau khi sửa list/profile; rename dùng **Preview renames → Refactor and Apply**. Preview liệt kê caller trước khi ghi; xóa/tắt scene còn caller thì Apply liệt kê file và chặn để dev sửa trước.
 2. Game dùng pack không gọi thẳng SceneManager; mọi chuyển scene qua SceneSdk trên Unity thread. Warning **RSC001** chỉ lời gọi thay thế cho `LoadScene` / `LoadSceneAsync` / `SetActiveScene` / `UnloadScene` / `UnloadSceneAsync` (mọi overload, alias và method group) trong assembly tham chiếu `RiseOn.Scene` hoặc `RiseOn.Scene.Core`; các assembly của chính pack được miễn. Dev có thể tắt cục bộ bằng `#pragma warning disable RSC001` rồi bật lại bằng `#pragma warning restore RSC001`.
 
 Nếu Current hoặc additive handle bị gỡ ngoài SDK, request trả NotReady với GUID/exact handle và ReadyForInput=false trước Started/native work. Dev sửa luồng gọi scene; pack giữ ownership để lỗi hiện rõ, không nhận lại active scene hoặc load bù.
@@ -75,7 +75,7 @@ SceneResult shared = await SceneSdk.LoadAdditive(Scenes.SharedWorld);
 await SceneSdk.Unload(shared.Handle);
 ```
 
-3. Default Fade dùng ngay; tạo settings trong Resources để lưu lựa chọn. Chọn [preset](Runtime/Transitions/Assets/Presets); **Create effect presets** tạo bản project để sửa. Ưu tiên request → directed pair → target → default; pure Unload dùng source → default.
+3. Dev chọn Effect View Prefab/Status View Prefab và Cover order tại Project Settings > RiseOn > Scene (mặc định 15000, dải che khuyến nghị 10000–19999; sửa được trong phạm vi Canvas). View chỉ vẽ giữ uGUI; status mặc định theo theme Android/iOS/Windows/Editor, custom prefab tự định art. Scene không tạo EventSystem; pointer blocker cần EventSystem/module của game và game tự gate raw input. Default Fade dùng ngay; tạo settings trong Resources để lưu lựa chọn. Chọn [preset](Runtime/Transitions/Assets/Presets); **Create effect presets** tạo bản project để sửa. Ưu tiên request → directed pair → target → default; pure Unload dùng source → default.
 4. Artist/tác giả effect đọc [authoring](Runtime/Transitions/README.md), duplicate prefab hoặc import [Custom Effects](Samples~/CustomEffects/README.md) trong Package Manager.
 5. Dev bật hai bước `SceneSdk.Boot.Load` / `.Activate` tại Bootstrapper, tắt hai scene steps thường, gán LoadingSceneBinding và BootLoadingExit. Home load dưới loading; loading rời sau readiness. Xem [Boot](Runtime/Boot/README.md).
 

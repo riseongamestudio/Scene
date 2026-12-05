@@ -5,6 +5,7 @@
     "RiseOn.Scene.Core",
     "RiseOn.Scene",
     "RiseOn.Scene.Editor",
+    "RiseOn.Utils.Editor",
     "RiseOn.Bootstrapper",
     "RiseOn.Bootstrapper.CommonSteps",
     "RiseOn.Bootstrapper.Testing",

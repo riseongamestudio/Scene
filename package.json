@@ -9,13 +9,14 @@
     "name": "RiseOn"
   },
   "dependencies": {
-    "com.riseon.utils": "4.0.1",
+    "com.riseon.utils": "5.0.0",
     "com.riseon.transitions": "1.0.0",
     "com.riseon.bootstrapper": "1.0.0",
     "com.annulusgames.lit-motion": "2.0.2",
     "com.unity.ugui": "2.0.0",
     "com.unity.modules.screencapture": "1.0.0",
-    "com.unity.modules.imgui": "1.0.0"
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.androidjni": "1.0.0"
   },
   "repository": {
     "type": "git",

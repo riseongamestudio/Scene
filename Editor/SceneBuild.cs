@@ -57,14 +57,7 @@ namespace RiseOn.Scene.Editor {
         }
         public static bool Generate() {
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Generate the catalog outside Play mode.");
-            string code;
-            try { code = Render(Entries(Effective.Where(scene => scene.enabled).Select(scene => scene.path))); }
-            catch (Exception error) { code = "#error Scene catalog: " + error.Message.Replace('\n', ' ').Replace('\r', ' '); }
-            System.IO.Directory.CreateDirectory(Directory);
-            var changed = Write(CodePath, code);
-            changed |= Write(Directory + "/RiseOn.Scene.Generated.asmdef", "{\n  \"name\": \"RiseOn.Scene.Generated\",\n  \"references\": [\"RiseOn.Scene.Core\"],\n  \"defineConstraints\": [\"ODIN_INSPECTOR\"],\n  \"autoReferenced\": true\n}");
-            if (changed) AssetDatabase.Refresh();
-            return changed;
+            return SceneCatalogEditing.Apply();
         }
         public static void Validate(string[] finalBuildScenes) {
             var entries = Entries(finalBuildScenes);
@@ -80,34 +73,6 @@ namespace RiseOn.Scene.Editor {
         }
     }
 
-    [InitializeOnLoad]
-    internal static class SceneCatalogUpdates {
-        private static string last;
-        private static double check;
-        static SceneCatalogUpdates() {
-            EditorBuildSettings.sceneListChanged += Queue;
-            EditorApplication.projectChanged += Queue;
-            Undo.undoRedoPerformed += Queue;
-            EditorApplication.update += PollProfile;
-            Queue();
-        }
-        internal static void Queue() { EditorApplication.delayCall -= Generate; EditorApplication.delayCall += Generate; }
-        private static void Generate() { if (!EditorApplication.isPlayingOrWillChangePlaymode) SceneBuild.Generate(); }
-        private static void PollProfile() {
-            if (EditorApplication.timeSinceStartup < check || EditorApplication.isPlayingOrWillChangePlaymode) return;
-            check = EditorApplication.timeSinceStartup + .5;
-            var profile = BuildProfile.GetActiveBuildProfile();
-            var key = (profile != null ? profile.GetInstanceID().ToString() + profile.overrideGlobalScenes : "Global") + string.Join("|", SceneBuild.Effective.Select(scene => scene.path + scene.enabled));
-            if (key == last) return;
-            last = key; Queue();
-        }
-    }
-
-    internal sealed class SceneAssetUpdates : AssetPostprocessor {
-        private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] from) {
-            if (imported.Concat(deleted).Concat(moved).Concat(from).Any(path => path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase))) SceneCatalogUpdates.Queue();
-        }
-    }
     internal sealed class SceneBuildProcessor : BuildPlayerProcessor {
         public override void PrepareForBuild(BuildPlayerContext context) { SceneBuild.Validate(context.BuildPlayerOptions.scenes); }
     }
@@ -138,7 +103,7 @@ namespace RiseOn.Scene.Editor {
                 if (!SceneBuild.Effective.Any(scene => scene.enabled && AssetDatabase.AssetPathToGUID(scene.path) == boot.destination.Guid)) yield return new Issue("The initial Boot destination must be enabled in the effective Build Profile.", boot, "destination");
                 if (boot.loadingExit is BootLoadingExit && InspectLoading(boot) is Issue bindingIssue) yield return bindingIssue;
             }
-            if (settings.sortingOrder < 10000 || settings.sortingOrder > 19999) yield return new Issue("Scene cover order must be in 10000–19999 (default 15000).", settings, "sortingOrder");
+            if (settings.sortingOrder < short.MinValue || settings.sortingOrder > short.MaxValue) yield return new Issue("Canvas order must be in -32768–32767; Scene defaults to 15000 in the 10000–19999 cover band.", settings, "sortingOrder");
             if (RiseOn.Utils.Editor.AssetFindUtils.Paths("t:SceneSettings").Count(path => path.Contains("/Resources/") && System.IO.Path.GetFileNameWithoutExtension(path) is SceneSettings.ResourcePath) > 1) yield return new Issue("Keep one RiseOnSceneSettings asset in Resources.", settings, "settings");
             var keys = new HashSet<string>();
             foreach (var item in settings.overrides) {
