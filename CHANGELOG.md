@@ -4,6 +4,10 @@ Theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Người dùng đ
 
 ## [Unreleased]
 
+### Changed
+
+- Dev bảo trì Editor dùng field lowerCamelCase trong preview catalog và các chỗ truy cập tương ứng; giữ nguyên workflow Apply, refactor và Revert.
+
 ## [1.1.0] - 2026-12-05
 
 ### Changed

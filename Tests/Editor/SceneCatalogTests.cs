@@ -31,7 +31,7 @@ namespace RiseOn.Scene.Editor.Tests {
                 Assert.That(File.ReadAllBytes(SceneBuild.CodePath), Is.EqualTo(code));
                 Assert.Throws<InvalidOperationException>(() => SceneBuild.Generate());
                 var preview = SceneCatalogEditing.PreviewRenames();
-                Assert.That(preview.Callers.Paths.Any(path => path.EndsWith("SceneRenameRegression.cs")), Is.True);
+                Assert.That(preview.callers.Paths.Any(path => path.EndsWith("SceneRenameRegression.cs")), Is.True);
                 Assert.That(File.ReadAllBytes(caller), Is.EqualTo(before), "Preview must not write callers.");
                 File.AppendAllText(caller, " // edited after preview");
                 var edited = File.ReadAllBytes(caller);
@@ -40,7 +40,7 @@ namespace RiseOn.Scene.Editor.Tests {
                 Assert.That(File.ReadAllBytes(SceneBuild.CodePath), Is.EqualTo(code));
                 Assert.That(File.ReadAllBytes(SceneCatalogEditing.MappingPath), Is.EqualTo(mapping));
                 File.WriteAllBytes(caller, before);
-                callerBytes = preview.Callers.Paths.ToDictionary(path => path, File.ReadAllBytes);
+                callerBytes = preview.callers.Paths.ToDictionary(path => path, File.ReadAllBytes);
                 SceneCatalogEditing.Apply(preview);
                 var after = File.ReadAllText(caller);
                 Assert.That(after, Does.Contain("Scenes." + member).And.Contain("Catalog." + member).And.Contain("nameof(" + member + ")"));
@@ -94,7 +94,7 @@ namespace RiseOn.Scene.Editor.Tests {
                 AssetDatabase.ImportAsset(caller, ImportAssetOptions.ForceSynchronousImport);
                 EditorBuildSettings.scenes = scenes.Where(scene => !scene.path.EndsWith("/Target.unity")).ToArray();
                 var preview = SceneCatalogEditing.PreviewRenames();
-                Assert.That(preview.Removed.Any(path => path.EndsWith("SceneRemovalRegression.cs")), Is.True);
+                Assert.That(preview.removed.Any(path => path.EndsWith("SceneRemovalRegression.cs")), Is.True);
                 var error = Assert.Throws<InvalidOperationException>(() => SceneCatalogEditing.Apply(preview));
                 Assert.That(error.Message, Does.Contain("SceneRemovalRegression.cs"));
                 Assert.That(File.ReadAllBytes(SceneBuild.CodePath), Is.EqualTo(code));

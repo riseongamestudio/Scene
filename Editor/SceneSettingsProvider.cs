@@ -25,7 +25,7 @@ namespace RiseOn.Scene.Editor {
             scroll = EditorGUILayout.BeginScrollView(scroll);
             var settings = SceneSettings.Current;
             if (catalogError != null) EditorGUILayout.HelpBox(catalogError, MessageType.Error);
-            if (renamePreview != null) foreach (var path in renamePreview.Removed) EditorGUILayout.HelpBox("Remove scene usages: " + path, MessageType.Error);
+            if (renamePreview != null) foreach (var path in renamePreview.removed) EditorGUILayout.HelpBox("Remove scene usages: " + path, MessageType.Error);
             foreach (var issue in SceneValidator.Issues()) {
                 EditorGUILayout.HelpBox(issue.Message, MessageType.Error);
                 if (GUILayout.Button(issue.Field is "build" ? "Fix build scenes" : issue.Owner is SceneBootSettings ? "Fix Boot settings" : "Fix " + ObjectNames.NicifyVariableName(issue.Field))) Navigate(this, issue);
@@ -130,8 +130,8 @@ namespace RiseOn.Scene.Editor {
                 EditorGUILayout.HelpBox("Apply writes the catalog. Preview renames lists symbol-bound caller edits; Refactor and Apply writes those callers and the catalog together. Revert restores the last apply, including callers; asset names and build lists stay as edited.", MessageType.Info);
                 if (GUILayout.Button("Preview renames")) EditCatalog(context, () => context.renamePreview = SceneCatalogEditing.PreviewRenames());
                 if (context.renamePreview != null) {
-                    foreach (var rename in context.renamePreview.Renames) EditorGUILayout.LabelField(rename.From + " → " + rename.To, EditorStyles.wordWrappedLabel);
-                    foreach (var path in context.renamePreview.Callers?.Paths ?? Array.Empty<string>()) EditorGUILayout.LabelField(path, EditorStyles.wordWrappedLabel);
+                    foreach (var rename in context.renamePreview.renames) EditorGUILayout.LabelField(rename.From + " → " + rename.To, EditorStyles.wordWrappedLabel);
+                    foreach (var path in context.renamePreview.callers?.Paths ?? Array.Empty<string>()) EditorGUILayout.LabelField(path, EditorStyles.wordWrappedLabel);
                     if (GUILayout.Button("Refactor and Apply")) EditCatalog(context, () => { SceneCatalogEditing.Apply(context.renamePreview); context.renamePreview = null; });
                 }
                 if (GUILayout.Button("Apply")) EditCatalog(context, () => { SceneBuild.Generate(); context.renamePreview = null; });

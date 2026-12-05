@@ -15,12 +15,12 @@ namespace RiseOn.Scene.Editor {
         [Serializable] private sealed class FileState { public string path; public string before; public string after; }
         [Serializable] private sealed class Checkpoint { public FileState[] files; }
         internal sealed class Preview {
-            internal SceneBuild.Entry[] Entries;
-            internal string Mapping;
-            internal string Code;
-            internal CodeRename.Plan Callers;
-            internal string[] Removed;
-            internal (string From, string To)[] Renames;
+            internal SceneBuild.Entry[] entries;
+            internal string mapping;
+            internal string code;
+            internal CodeRename.Plan callers;
+            internal string[] removed;
+            internal (string From, string To)[] renames;
         }
         internal static SceneBuild.Entry[] Current() { return SceneBuild.Entries(SceneBuild.Effective.Where(scene => scene.enabled).Select(scene => scene.path)); }
         internal static Name[] Applied() {
@@ -43,7 +43,7 @@ namespace RiseOn.Scene.Editor {
             if ((renames.Length > 0 || removed.Length > 0) && type == null) throw new InvalidOperationException("Compile the last applied Scenes API before previewing renames or removals.");
             var callers = type == null ? null : CodeRename.Preview(type, renames);
             var usages = type == null ? Array.Empty<string>() : CodeRename.Preview(type, removed.Select(name => (name, "__Removed_" + name)).ToArray()).Paths.Where(path => Path.GetFullPath(path) != Path.GetFullPath(SceneBuild.CodePath)).ToArray();
-            return new Preview { Entries = entries, Mapping = Bytes(MappingPath), Code = Bytes(SceneBuild.CodePath), Callers = callers, Removed = usages, Renames = renames };
+            return new Preview { entries = entries, mapping = Bytes(MappingPath), code = Bytes(SceneBuild.CodePath), callers = callers, removed = usages, renames = renames };
         }
         internal static bool Apply(Preview preview = null) {
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Apply the catalog outside Play mode.");
@@ -53,15 +53,15 @@ namespace RiseOn.Scene.Editor {
                 if (renames.Length > 0) throw new InvalidOperationException("Scene members were renamed. Use Preview renames, then Refactor and Apply.");
                 preview = PreviewRenames();
             }
-            if (SceneBuild.Fingerprint(entries) != SceneBuild.Fingerprint(preview.Entries) || Bytes(MappingPath) != preview.Mapping || Bytes(SceneBuild.CodePath) != preview.Code)
+            if (SceneBuild.Fingerprint(entries) != SceneBuild.Fingerprint(preview.entries) || Bytes(MappingPath) != preview.mapping || Bytes(SceneBuild.CodePath) != preview.code)
                 throw new InvalidOperationException("Scene preview is stale. Preview again before applying.");
-            if (preview.Removed.Length > 0) throw new InvalidOperationException("Remove these scene usages before applying:\n" + string.Join("\n", preview.Removed));
+            if (preview.removed.Length > 0) throw new InvalidOperationException("Remove these scene usages before applying:\n" + string.Join("\n", preview.removed));
             var files = new[] { SceneBuild.CodePath, SceneBuild.Directory + "/RiseOn.Scene.Generated.asmdef", MappingPath }
-                .Concat(preview.Callers?.Paths ?? Array.Empty<string>()).Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).Select(path => new FileState { path = path, before = Bytes(path) }).ToArray();
+                .Concat(preview.callers?.Paths ?? Array.Empty<string>()).Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).Select(path => new FileState { path = path, before = Bytes(path) }).ToArray();
             var checkpoint = new Checkpoint { files = files };
             AssetDatabase.StartAssetEditing();
             try {
-                if (preview.Callers != null) CodeRename.Apply(preview.Callers);
+                if (preview.callers != null) CodeRename.Apply(preview.callers);
                 System.IO.Directory.CreateDirectory(SceneBuild.Directory);
                 SceneBuild.Write(SceneBuild.CodePath, SceneBuild.Render(entries));
                 SceneBuild.Write(SceneBuild.Directory + "/RiseOn.Scene.Generated.asmdef", "{\n  \"name\": \"RiseOn.Scene.Generated\",\n  \"references\": [\"RiseOn.Scene.Core\"],\n  \"defineConstraints\": [\"ODIN_INSPECTOR\"],\n  \"autoReferenced\": true\n}");
