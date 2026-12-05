@@ -4,6 +4,8 @@ Theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Người dùng đ
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-05
+
 ### Changed
 
 - Dev Apply catalog theo thao tác explicit; rename giữ GUID có Preview renames / Refactor and Apply bằng Utils CodeRename / Revert cho caller, generated code và mapping. Apply chặn xóa/tắt scene còn caller và preview lỗi thời.
