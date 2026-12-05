@@ -22,13 +22,13 @@ Package `com.riseon.scene`, namespace `RiseOn.Scene`. Một Current và các add
 | Odin Inspector | Cài tay từ Asset Store | Mọi assembly RiseOn yêu cầu Odin; thiếu chỉ báo Requirements |
 | `com.riseon.utils` 5.0.0 | Tự cài theo `package.json`, registry RiseOn | Settings controls, Undo, deferred save và CodeRename |
 | `com.riseon.transitions` 1.0.0 | Tự cài theo `package.json`, registry RiseOn | Graph authoring, rest, mixer và Slide Offset |
-| `com.riseon.bootstrapper` 1.0.0 | Tự cài theo `package.json`, registry RiseOn | Assembly facade và hai bước Boot |
+| `com.riseon.bootstrapper` 2.0.0 | Tự cài theo `package.json`, registry RiseOn | Assembly facade và hai bước Boot |
 | `com.annulusgames.lit-motion` 2.0.2 | Tự cài theo `package.json`, OpenUPM | Scalar clock unscaled, dừng khi app nền |
 | `com.unity.ugui` 2.0.0 | Tự cài theo `package.json`, Unity Registry | Canvas, Graphic và indicator |
 | `com.unity.modules.screencapture` 1.0.0 | Module Unity, theo `package.json` | Một GPU snapshot khi chọn Crossfade |
 | `com.unity.modules.imgui` 1.0.0 | Module Unity, theo `package.json` | Project Settings |
 
-“Tự cài” là Package Manager lấy version dependency từ registry của project, kể cả khi cài bằng Git URL. Bootstrapper 1.0.0 đã có trên registry RiseOn; khi phát triển local, project thêm dependency file: tới repo Bootstrapper.
+“Tự cài” là Package Manager lấy version dependency từ registry của project, kể cả khi cài bằng Git URL. Bootstrapper 2.0.0 đã có trên registry RiseOn; khi phát triển local, project thêm dependency file: tới repo Bootstrapper.
 
 ## Cài đặt
 
@@ -41,12 +41,12 @@ Dev thêm registry và dependency vào `Packages/manifest.json`:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.annulusgames", "com.cysharp"] }
   ],
-  "dependencies": { "com.riseon.scene": "1.1.0" }
+  "dependencies": { "com.riseon.scene": "1.1.1" }
 }
 ```
 <!-- /riseon:self-install -->
 
-Dev cài bằng registry theo cấu hình trên. Git URL: `https://github.com/riseongamestudio/Scene.git`; local: `"com.riseon.scene": "file:D:/Unity/Projects/Scene"`. Git vẫn lấy dependency theo version từ registry; phụ thuộc RiseOn gián tiếp gồm Serializables và Utils.LitMotion. Người phát hành đọc [CONTRIBUTING](https://github.com/riseongamestudio/Scene/blob/v1.0.0/CONTRIBUTING.md).
+Dev cài bằng registry theo cấu hình trên. Git URL: `https://github.com/riseongamestudio/Scene.git`; local: `"com.riseon.scene": "file:D:/Unity/Projects/Scene"`. Git vẫn lấy dependency theo version từ registry; phụ thuộc RiseOn gián tiếp gồm Serializables và Utils.LitMotion. Người phát hành đọc [CONTRIBUTING](https://github.com/riseongamestudio/Scene/blob/v1.1.1/CONTRIBUTING.md).
 
 ## Tổng quan
 

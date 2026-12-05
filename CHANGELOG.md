@@ -4,9 +4,12 @@ Theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Người dùng đ
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-05
+
 ### Changed
 
 - Dev bảo trì Editor dùng field lowerCamelCase trong preview catalog và các chỗ truy cập tương ứng; giữ nguyên workflow Apply, refactor và Revert.
+- Dev cài Bootstrapper 2.0.0 đã phát hành từ registry cùng đợt; giữ nguyên hai bước Boot của Scene.
 
 ## [1.1.0] - 2026-12-05
 
