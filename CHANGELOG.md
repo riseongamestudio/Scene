@@ -4,7 +4,7 @@ Theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Người dùng đ
 
 ## [Unreleased]
 
-Version đề xuất cho người phát hành: **2.0.0** (major do dependency Bootstrapper 3.0.0).
+## [2.0.0] - 2026-12-06
 
 ### Changed
 
@@ -13,7 +13,7 @@ Version đề xuất cho người phát hành: **2.0.0** (major do dependency Bo
 - Dev xóa build scene bằng IconButton/SdfIconType.X chung, tooltip Remove build scene; xác nhận vẫn nêu ảnh hưởng tới caller.
 - Dev đọc đúng phạm vi nút Apply scene catalog, Refactor callers and apply catalog, Revert last catalog and callers; Revert hỏi xác nhận và giữ tên asset/build list. Dev rời trang còn sửa build list/preview chọn Apply catalog and callers hoặc Discard build list edits; Discard giữ nguyên scene assets và file đã Apply.
 - Dev Discard build list để khôi phục global list qua `globalScenes` và từng profile đã sửa cùng Override mode, kể cả sau khi chuyển profile. Đổi profile đơn thuần không tính là chỉnh sửa; Discard không đổi active profile và không ghi catalog.
-- Dev cài Utils 5.1.1 và Bootstrapper 3.0.0 tối thiểu; người phát hành chờ Bootstrapper 3.0.0 served. Dev build desktop/WebGL qua validator cấu hình, không có chặn theo target.
+- Dev cài Utils 5.1.1 và Bootstrapper 3.0.0 tối thiểu; Bootstrapper 3.0.0 được cài từ registry. Dev build desktop/WebGL qua validator cấu hình, không có chặn theo target.
 
 ### Nâng cấp
 
