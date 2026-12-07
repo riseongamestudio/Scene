@@ -64,7 +64,7 @@ namespace RiseOn.Scene {
                 public override BootStepSettings Settings => SceneBootSettings.Current.activate;
                 public override UnityEngine.Object SettingsOwner => SceneBootSettings.Current;
                 public override string Name => "Scene: present Home";
-                public override void Declare(BootDeclaration declaration) { declaration.Requires(Load); declaration.Stages<ActivateStage>(); }
+                public override void Declare(BootDeclaration declaration) { declaration.Requires(Load); declaration.RequiresBlockingSteps(); declaration.Stages<ActivateStage>(); }
                 public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
                     context.Begin(ActivateStage.Present);
                     if (context.Session != session) return Failure("Present", new InvalidOperationException("Scene preparation belongs to another Boot session."));

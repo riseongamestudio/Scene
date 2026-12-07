@@ -4,6 +4,12 @@ Theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Người dùng đ
 
 ## [Unreleased]
 
+### Thay đổi
+
+- Dev tích hợp cài `com.riseon.utils` tối thiểu 5.1.3 để rename trong settings (Preview/Refactor/Undo qua CodeRename) chạy tiến trình phân tích bằng GC workstation, không vượt giới hạn 60 giây ở lần chạy đầu.
+
+- Dev cài Bootstrapper tối thiểu 3.1.0; Scene Activate tự phụ thuộc mọi step đang bật và không Background trước khi bàn giao Home, gồm Consent mặc định. Dev đặt dữ liệu cần trước gameplay thành blocking trên Bootstrapper; validator báo vòng phụ thuộc nếu blocking step chờ ngược Activate. Loading prefab giữ định dạng import hợp lệ.
+
 ## [2.0.0] - 2026-12-06
 
 ### Changed

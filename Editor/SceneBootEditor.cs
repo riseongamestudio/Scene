@@ -19,7 +19,7 @@ namespace RiseOn.Scene.Editor {
                 EditorGUILayout.PropertyField(data.FindProperty("destination"), new GUIContent("Initial destination"));
                 EditorGUILayout.PropertyField(data.FindProperty("loadingExit"), new GUIContent("Loading exit"));
                 if (data.ApplyModifiedProperties()) DeferredSave.Request(settings);
-                EditorGUILayout.HelpBox("Prepare Unity assets for intervening steps before Load closes the native activation gate. Activate requires Load. An Ads launch step may run between them and must await actual dismissal.", MessageType.Info);
+                EditorGUILayout.HelpBox("Prepare Unity assets for intervening steps before Load closes the native activation gate. Activate requires Load and every enabled blocking startup step. Configure Enabled and Background on Bootstrapper; a blocking step after Activate is a dependency cycle. An Ads launch step may run between them and must await actual dismissal.", MessageType.Info);
             }
             DeferredSave.Request(settings);
         }

@@ -20,16 +20,16 @@ Package `com.riseon.scene`, namespace `RiseOn.Scene`. Một Current và các add
 |---|---|---|---|
 | Unity | 6000.3 | Cài Unity Hub | Build Profile, additive scene API và frame barrier |
 | Odin Inspector | SDK có license | Cài tay từ Asset Store | Mọi assembly RiseOn yêu cầu Odin; thiếu chỉ báo Requirements |
-| `com.riseon.utils` | 5.1.1 | Tự cài theo `package.json`, registry RiseOn | Settings controls, Undo, deferred save và CodeRename |
+| `com.riseon.utils` | 5.1.3 | Tự cài theo `package.json`, registry RiseOn | Settings controls, Undo, deferred save và CodeRename |
 | `com.riseon.transitions` | 1.0.0 | Tự cài theo `package.json`, registry RiseOn | Graph authoring, rest, mixer và Slide Offset |
-| `com.riseon.bootstrapper` | 3.0.0 | Tự cài theo `package.json`, registry RiseOn | Assembly facade và hai bước Boot |
+| `com.riseon.bootstrapper` | 3.1.0 | Tự cài theo `package.json`, registry RiseOn | Assembly facade và hai bước Boot |
 | `com.annulusgames.lit-motion` | 2.0.2 | Tự cài theo `package.json`, OpenUPM | Scalar clock unscaled, dừng khi app nền |
 | `com.unity.ugui` | 2.0.0 | Tự cài theo `package.json`, Unity Registry | Canvas, Graphic và indicator |
 | `com.unity.modules.screencapture` | 1.0.0 | Module Unity, theo `package.json` | Một GPU snapshot khi chọn Crossfade |
 | `com.unity.modules.androidjni` | 1.0.0 | Module Unity, theo `package.json` | Đọc theme Android |
 | `com.unity.modules.imgui` | 1.0.0 | Module Unity, theo `package.json` | Project Settings |
 
-“Tự cài” là Package Manager lấy version dependency từ registry của project, kể cả khi cài bằng Git URL. Dev dùng Bootstrapper 3.0.0 cùng đợt; trước khi registry served bản này, sandbox trỏ file: tới repo Bootstrapper. Người phát hành chờ Bootstrapper 3.0.0 served trước khi phát hành Scene.
+“Tự cài” là Package Manager lấy version dependency từ registry của project, kể cả khi cài bằng Git URL. Dev cài Bootstrapper tối thiểu 3.1.0 từ registry RiseOn; dev phát triển đồng thời dependency có thể chủ động dùng file: trong manifest project thử.
 
 ## Cài đặt
 
