@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "com.riseon.utils": "6.0.0",
-    "com.riseon.transitions": "1.1.0",
+    "com.riseon.transitions": "1.0.0",
     "com.riseon.bootstrapper": "4.0.0",
     "com.annulusgames.lit-motion": "2.0.2",
     "com.unity.ugui": "2.0.0",

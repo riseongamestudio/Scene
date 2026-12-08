@@ -21,7 +21,7 @@ Package `com.riseon.scene`, namespace `RiseOn.Scene`. Một Current và các add
 | Unity | 6000.3 | Cài Unity Hub | Build Profile, additive scene API và frame barrier |
 | Odin Inspector | SDK có license | Cài tay từ Asset Store | Mọi assembly RiseOn yêu cầu Odin; thiếu chỉ báo Requirements |
 | `com.riseon.utils` | 6.0.0 | Tự cài theo `package.json`, registry RiseOn | Settings controls, Undo, deferred save và CodeRename |
-| `com.riseon.transitions` | 1.1.0 | Tự cài theo `package.json`, registry RiseOn | Graph authoring, rest, mixer và Slide Offset |
+| `com.riseon.transitions` | 1.0.0 | Tự cài theo `package.json`, registry RiseOn | Graph authoring, rest, mixer và Slide Offset |
 | `com.riseon.bootstrapper` | 4.0.0 | Tự cài theo `package.json`, registry RiseOn | Assembly facade và hai bước Boot |
 | `com.annulusgames.lit-motion` | 2.0.2 | Tự cài theo `package.json`, OpenUPM | Scalar clock unscaled, dừng khi app nền |
 | `com.unity.ugui` | 2.0.0 | Tự cài theo `package.json`, Unity Registry | Canvas, Graphic và indicator |
