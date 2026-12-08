@@ -20,16 +20,16 @@ Package `com.riseon.scene`, namespace `RiseOn.Scene`. Một Current và các add
 |---|---|---|---|
 | Unity | 6000.3 | Cài Unity Hub | Build Profile, additive scene API và frame barrier |
 | Odin Inspector | SDK có license | Cài tay từ Asset Store | Mọi assembly RiseOn yêu cầu Odin; thiếu chỉ báo Requirements |
-| `com.riseon.utils` | 5.1.3 | Tự cài theo `package.json`, registry RiseOn | Settings controls, Undo, deferred save và CodeRename |
-| `com.riseon.transitions` | 1.0.0 | Tự cài theo `package.json`, registry RiseOn | Graph authoring, rest, mixer và Slide Offset |
-| `com.riseon.bootstrapper` | 3.1.0 | Tự cài theo `package.json`, registry RiseOn | Assembly facade và hai bước Boot |
+| `com.riseon.utils` | 6.0.0 | Tự cài theo `package.json`, registry RiseOn | Settings controls, Undo, deferred save và CodeRename |
+| `com.riseon.transitions` | 1.1.0 | Tự cài theo `package.json`, registry RiseOn | Graph authoring, rest, mixer và Slide Offset |
+| `com.riseon.bootstrapper` | 4.0.0 | Tự cài theo `package.json`, registry RiseOn | Assembly facade và hai bước Boot |
 | `com.annulusgames.lit-motion` | 2.0.2 | Tự cài theo `package.json`, OpenUPM | Scalar clock unscaled, dừng khi app nền |
 | `com.unity.ugui` | 2.0.0 | Tự cài theo `package.json`, Unity Registry | Canvas, Graphic và indicator |
 | `com.unity.modules.screencapture` | 1.0.0 | Module Unity, theo `package.json` | Một GPU snapshot khi chọn Crossfade |
 | `com.unity.modules.androidjni` | 1.0.0 | Module Unity, theo `package.json` | Đọc theme Android |
 | `com.unity.modules.imgui` | 1.0.0 | Module Unity, theo `package.json` | Project Settings |
 
-“Tự cài” là Package Manager lấy version dependency từ registry của project, kể cả khi cài bằng Git URL. Dev cài Bootstrapper tối thiểu 3.1.0 từ registry RiseOn; dev phát triển đồng thời dependency có thể chủ động dùng file: trong manifest project thử.
+“Tự cài” là Package Manager lấy version dependency từ registry của project, kể cả khi cài bằng Git URL. Dev cài Bootstrapper tối thiểu 4.0.0 từ registry RiseOn; dev phát triển đồng thời dependency có thể chủ động dùng file: trong manifest project thử.
 
 ## Cài đặt
 
@@ -42,7 +42,7 @@ Dev thêm registry và dependency vào `Packages/manifest.json`:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.annulusgames", "com.cysharp"] }
   ],
-  "dependencies": { "com.riseon.scene": "2.0.1" }
+  "dependencies": { "com.riseon.scene": "3.0.0" }
 }
 ```
 <!-- /riseon:self-install -->
@@ -99,6 +99,12 @@ Game author target Continuous chưa lộ; tự quản camera/listener/EventSyste
 ## Lịch sử thay đổi
 
 Người nâng cấp đọc [CHANGELOG.md](CHANGELOG.md).
+
+## Profile khởi động
+
+Dev cấu hình bật/tắt, chặn/nền, predecessor, weight, text, action lỗi và ngưỡng chậm trong **Project Settings > RiseOn > Bootstrapper**, theo từng profile. Pack chỉ khai `CreateDefaults()` và dependency bắt buộc; settings nghiệp vụ vẫn thuộc pack này.
+
+Auto mặc định kích hoạt boot một lần từ scene đầu tiên (scene chưa gán dùng Default). Dev muốn kích hoạt chủ động tắt Auto và gọi `BootSdk.Start(BootProfiles.Gameplay)` sau khi Apply profile keys; hàm trả ngay cùng `BootRun` khi gọi lại cùng profile. Dev `await BootSdk.Completed` để chờ bước chặn hoặc gọi `WhenReady()` trên BootStep tương ứng của pack để đọc kết quả bước. Chờ trước kích hoạt hoặc bước bị tắt báo lỗi rõ; profile khác sau kích hoạt bị từ chối. Dev đọc Snapshot/Report để xem cả bước nền.
 
 ## Giấy phép
 

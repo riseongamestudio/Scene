@@ -172,23 +172,27 @@ namespace RiseOn.Scene.Editor.Tests {
         [Test] public void BootPairDeclaresRealBootstrapperObjects() {
             Assert.That(SceneSdk.Boot.Load, Is.InstanceOf<RiseOn.Bootstrapper.BootStep>());
             Assert.That(SceneSdk.Boot.Activate, Is.InstanceOf<RiseOn.Bootstrapper.BootStep>());
-            var settings = SceneBootSettings.Current; var enabled = settings.load.Enabled;
-            try { settings.load.Enabled = true; settings.activate.Enabled = false; Assert.That(SceneSdk.Boot.Load.Validate(), Has.Some.Contains("both")); }
-            finally { settings.load.Enabled = enabled; settings.activate.Enabled = false; }
+            var load = SceneSdk.Boot.Load.CreateDefaults(); var activate = SceneSdk.Boot.Activate.CreateDefaults();
+            load.Enabled = true;
+            Assert.That(SceneSdk.Boot.Load.ValidateProfile(load, _ => activate), Has.Some.Contains("both"));
+            activate.Enabled = true;
+            Assert.That(SceneSdk.Boot.Load.ValidateProfile(load, _ => activate), Is.Empty);
+            activate.Background = true;
+            Assert.That(SceneSdk.Boot.Load.ValidateProfile(load, _ => activate), Has.Some.Contains("blocking"));
         }
         [Test] public void ValidationIssuesIdentifyTheirSettingsOwnerAndField() {
             var settings = SceneSettings.Current;
             var order = settings.sortingOrder;
             var boot = SceneBootSettings.Current;
-            var enabled = boot.load.Enabled;
+            var destination = boot.destination;
             try {
                 settings.sortingOrder = 32768;
                 var orderIssue = SceneValidator.Issues().Single(issue => issue.Field is "sortingOrder");
                 Assert.That(orderIssue.Owner, Is.SameAs(settings));
-                boot.load.Enabled = true;
-                var destinationIssue = SceneValidator.Issues().Single(issue => issue.Field is "destination");
+                boot.destination = default;
+                var destinationIssue = SceneValidator.Issues(true).Single(issue => issue.Field is "destination");
                 Assert.That(destinationIssue.Owner, Is.SameAs(boot));
-            } finally { settings.sortingOrder = order; boot.load.Enabled = enabled; }
+            } finally { settings.sortingOrder = order; boot.destination = destination; }
         }
     }
 }

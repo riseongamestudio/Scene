@@ -25,17 +25,21 @@ namespace RiseOn.Scene {
             public enum LoadStage { Resources, Load }
             public enum ActivateStage { Present }
             public class LoadStep : BootStep {
-                public override BootStepSettings Settings => SceneBootSettings.Current.load;
-                public override UnityEngine.Object SettingsOwner => SceneBootSettings.Current;
+                public override BootStepSettings CreateDefaults() {
+                    var value = new BootStepSettings { Enabled = false };
+                    value.Stages.Add(new("Resources", "Preparing resources")); value.Stages.Add(new("Load", "Preparing Home")); return value;
+                }
+                public override IEnumerable<string> ValidateProfile(BootStepSettings settings, Func<BootStep, BootStepSettings> find) {
+                    var other = find(Activate);
+                    if (other == null || settings.Enabled != other.Enabled) yield return "Enable both Scene Load and Activate, or disable both in this profile.";
+                    if (settings.Enabled && (settings.Background || other?.Background is true)) yield return "Scene Boot steps must be blocking.";
+                }
                 public override string Name => "Scene: prepare Home";
                 public override string Lane => "SceneQueue";
                 public override bool CanRetry => true;
                 public override void Declare(BootDeclaration declaration) { declaration.Stages<LoadStage>(); }
                 public override IEnumerable<string> Validate() {
                     var settings = SceneBootSettings.Current;
-                    if (settings.load.Enabled != settings.activate.Enabled) yield return "Enable both Scene Load and Activate, or disable both.";
-                    if (settings.load.Background || settings.activate.Background) yield return "Scene Boot steps must be blocking.";
-                    if (!settings.load.Enabled) yield break;
                     if (settings.loading.IsEmpty || settings.destination.IsEmpty || settings.loading == settings.destination) yield return "Choose different enabled loading and Home scenes.";
                     if (settings.loadingExit == null || settings.loadingExit.Kind is not SceneTransitionKind.Continuous) yield return "Choose BootLoadingExit or a Continuous loading exit prefab.";
                 }
@@ -61,8 +65,7 @@ namespace RiseOn.Scene {
                 }
             }
             public class ActivateStep : BootStep {
-                public override BootStepSettings Settings => SceneBootSettings.Current.activate;
-                public override UnityEngine.Object SettingsOwner => SceneBootSettings.Current;
+                public override BootStepSettings CreateDefaults() { var value = new BootStepSettings { Enabled = false }; value.Stages.Add(new("Present", "Opening Home")); return value; }
                 public override string Name => "Scene: present Home";
                 public override void Declare(BootDeclaration declaration) { declaration.Requires(Load); declaration.RequiresBlockingSteps(); declaration.Stages<ActivateStage>(); }
                 public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {

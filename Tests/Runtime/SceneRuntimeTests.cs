@@ -321,13 +321,15 @@ namespace RiseOn.Scene.Tests {
                 var result = await ended.Task; Assert.That(result.Outcome, Is.EqualTo(SceneOutcome.Canceled)); Assert.That(SceneSdk.IsTransitioning, Is.False); Assert.That(SceneManager.GetSceneByPath("Assets/SceneTests/Target.unity").isLoaded, Is.False);
             }
         }
+        private static RiseOn.Bootstrapper.BootStepSettings Schedule(RiseOn.Bootstrapper.BootStep step) {
+            var settings = step.CreateDefaults(); settings.Enabled = true; return settings;
+        }
         internal enum PendingStage { Decision }
         internal sealed class PendingStartup : RiseOn.Bootstrapper.BootStep {
             internal readonly TaskCompletionSource<RiseOn.Bootstrapper.BootResult> decision = new();
             private readonly RiseOn.Bootstrapper.BootStepSettings settings = new();
             internal PendingStartup() { settings.Stages.Add(new("Decision", "Waiting for decision")); }
-            public override RiseOn.Bootstrapper.BootStepSettings Settings => settings;
-            public override UnityEngine.Object SettingsOwner => null;
+            public override RiseOn.Bootstrapper.BootStepSettings CreateDefaults() { return settings; }
             public override void Declare(RiseOn.Bootstrapper.BootDeclaration declaration) { declaration.Stages<PendingStage>(); }
             public override Task<RiseOn.Bootstrapper.BootResult> ExecuteAsync(RiseOn.Bootstrapper.BootContext context, CancellationToken token) {
                 context.Begin(PendingStage.Decision); return decision.Task;
@@ -337,37 +339,35 @@ namespace RiseOn.Scene.Tests {
             static async Task Test() {
                 ProbeEffect.continuous = true; var settings = SceneBootSettings.Current;
                 settings.loading = source; settings.destination = target; settings.loadingExit = prefab;
-                settings.load.Enabled = settings.activate.Enabled = true;
                 var pending = new PendingStartup();
-                try {
-                    using var harness = new BootHarness(null, SceneSdk.Boot.Activate, pending, SceneSdk.Boot.Load);
-                    harness.Start();
-                    var deadline = Time.realtimeSinceStartup + 10;
-                    while (!SceneSdk.Boot.Load.WhenReady().IsCompleted && Time.realtimeSinceStartup < deadline) { harness.Tick(); await Awaitable.NextFrameAsync(); }
-                    Assert.That(SceneSdk.Boot.Load.WhenReady().IsCompleted, Is.True);
-                    for (var i = 0; i < 5; i++) { harness.Tick(); await Awaitable.NextFrameAsync(); }
-                    Assert.That(SceneSdk.Current.Id, Is.EqualTo(source));
-                    Assert.That(SceneSdk.Boot.Activate.WhenReady().IsCompleted, Is.False);
-                    Assert.That(harness.Completed.IsCompleted, Is.False);
-                    pending.decision.SetResult(RiseOn.Bootstrapper.BootResult.Succeeded());
-                    deadline = Time.realtimeSinceStartup + 10;
-                    while (!harness.Completed.IsCompleted && Time.realtimeSinceStartup < deadline) { harness.Tick(); await Awaitable.NextFrameAsync(); }
-                    Assert.That(harness.Completed.IsCompleted, Is.True);
-                    Assert.That(SceneSdk.Boot.Activate.WhenReady().Result.Outcome, Is.EqualTo(RiseOn.Bootstrapper.BootOutcome.Succeeded));
-                    Assert.That(SceneSdk.Current.Id, Is.EqualTo(target)); Assert.That(SceneSdk.IsTransitioning, Is.False);
-                } finally { settings.load.Enabled = settings.activate.Enabled = false; }
+                using var harness = new BootHarness(null, new[] { Schedule(SceneSdk.Boot.Activate), pending.CreateDefaults(), Schedule(SceneSdk.Boot.Load) }, SceneSdk.Boot.Activate, pending, SceneSdk.Boot.Load);
+                harness.Start();
+                var deadline = Time.realtimeSinceStartup + 10;
+                while (!SceneSdk.Boot.Load.WhenReady().IsCompleted && Time.realtimeSinceStartup < deadline) { harness.Tick(); await Awaitable.NextFrameAsync(); }
+                Assert.That(SceneSdk.Boot.Load.WhenReady().IsCompleted, Is.True);
+                for (var i = 0; i < 5; i++) { harness.Tick(); await Awaitable.NextFrameAsync(); }
+                Assert.That(SceneSdk.Current.Id, Is.EqualTo(source));
+                Assert.That(SceneSdk.Boot.Activate.WhenReady().IsCompleted, Is.False);
+                Assert.That(harness.Completed.IsCompleted, Is.False);
+                pending.decision.SetResult(RiseOn.Bootstrapper.BootResult.Succeeded());
+                deadline = Time.realtimeSinceStartup + 10;
+                while (!harness.Completed.IsCompleted && Time.realtimeSinceStartup < deadline) { harness.Tick(); await Awaitable.NextFrameAsync(); }
+                Assert.That(harness.Completed.IsCompleted, Is.True);
+                Assert.That(SceneSdk.Boot.Activate.WhenReady().Result.Outcome, Is.EqualTo(RiseOn.Bootstrapper.BootOutcome.Succeeded));
+                Assert.That(SceneSdk.Current.Id, Is.EqualTo(target)); Assert.That(SceneSdk.IsTransitioning, Is.False);
+
+
             }
         }
         [UnityTest] public IEnumerator RealBootStepsRunThroughBootstrapperHarness() { return Run(Test());
             static async Task Test() {
                 ProbeEffect.continuous = true; var settings = SceneBootSettings.Current;
-                settings.loading = source; settings.destination = target; settings.loadingExit = prefab; settings.load.Enabled = settings.activate.Enabled = true;
-                using var harness = new BootHarness(null, SceneSdk.Boot.Load, SceneSdk.Boot.Activate);
+                settings.loading = source; settings.destination = target; settings.loadingExit = prefab;
+                using var harness = new BootHarness(null, new[] { Schedule(SceneSdk.Boot.Load), Schedule(SceneSdk.Boot.Activate) }, SceneSdk.Boot.Load, SceneSdk.Boot.Activate);
                 harness.Start();
                 var deadline = Time.realtimeSinceStartup + 20;
                 while (!harness.Completed.IsCompleted && Time.realtimeSinceStartup < deadline) { harness.Tick(); await Awaitable.NextFrameAsync(); }
                 Assert.That(harness.Completed.IsCompleted, Is.True); Assert.That(SceneSdk.Current.Id, Is.EqualTo(target)); Assert.That(SceneSdk.IsTransitioning, Is.False);
-                settings.load.Enabled = settings.activate.Enabled = false;
             }
         }
     }

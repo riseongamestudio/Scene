@@ -50,19 +50,15 @@ namespace RiseOn.Scene.Editor.Tests {
             var oldLoading = settings.loading;
             var oldDestination = settings.destination;
             var oldExit = settings.loadingExit;
-            var oldLoad = settings.load.Enabled;
-            var oldActivate = settings.activate.Enabled;
             try {
-                settings.load.Enabled = settings.activate.Enabled = true;
                 settings.loading = new SceneId(AssetDatabase.AssetPathToGUID("Assets/SceneTests/Source.unity"));
                 settings.destination = new SceneId(AssetDatabase.AssetPathToGUID("Assets/SceneTests/Target.unity"));
                 settings.loadingExit = AssetDatabase.LoadAssetAtPath<BootLoadingExit>("Packages/com.riseon.scene/Runtime/Transitions/Assets/Presets/BootLoadingExit.prefab");
                 Assert.That(settings.loadingExit, Is.Not.Null);
-                var errors = SceneValidator.Errors().ToArray();
+                var errors = SceneValidator.Errors(true).ToArray();
                 Assert.That(errors, Has.Some.Contains("LoadingSceneBinding"), "Build validation accepted BootLoadingExit with a source scene containing no binding. Actual errors: " + string.Join("; ", errors));
             } finally {
                 settings.loading = oldLoading; settings.destination = oldDestination; settings.loadingExit = oldExit;
-                settings.load.Enabled = oldLoad; settings.activate.Enabled = oldActivate;
             }
         }
         [Test] public void IndicatorWithItsDocumentedRequiredComponentsMustNotThrowDuringLayout() {
@@ -83,7 +79,6 @@ namespace RiseOn.Scene.Editor.Tests {
             var setup = EditorSceneManager.GetSceneManagerSetup();
             var settings = SceneBootSettings.Current;
             var oldLoading = settings.loading; var oldExit = settings.loadingExit;
-            var oldLoad = settings.load.Enabled; var oldActivate = settings.activate.Enabled;
             try {
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
                 SceneManager.SetActiveScene(scene);
@@ -101,14 +96,13 @@ namespace RiseOn.Scene.Editor.Tests {
                 Assert.That(EditorSceneManager.SaveScene(scene, path), Is.True);
                 EditorSceneManager.CloseScene(scene, true);
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
-                settings.load.Enabled = settings.activate.Enabled = true;
                 settings.loading = new SceneId(AssetDatabase.AssetPathToGUID(path));
                 settings.loadingExit = AssetDatabase.LoadAssetAtPath<BootLoadingExit>("Packages/com.riseon.scene/Runtime/Transitions/Assets/Presets/BootLoadingExit.prefab");
                 var bytes = File.ReadAllBytes(path);
                 var before = EditorSceneManager.GetSceneManagerSetup().Select(item => (item.path, item.isLoaded, item.isActive)).ToArray();
                 var dirty = Enumerable.Range(0, SceneManager.sceneCount).Select(i => SceneManager.GetSceneAt(i).isDirty).ToArray();
                 var previews = EditorSceneManager.previewSceneCount;
-                var issues = SceneValidator.Issues().Where(issue => issue.Field is "loadingBinding").ToArray();
+                var issues = SceneValidator.Issues(true).Where(issue => issue.Field is "loadingBinding").ToArray();
                 Assert.That(issues.Length, Is.EqualTo(configuration is "valid" ? 0 : 1));
                 if (issues.Length > 0) {
                     Assert.That(AssetDatabase.GetAssetPath(issues[0].Owner), Is.EqualTo(path));
@@ -121,7 +115,6 @@ namespace RiseOn.Scene.Editor.Tests {
                 Assert.That(EditorSceneManager.previewSceneCount, Is.EqualTo(previews));
             } finally {
                 settings.loading = oldLoading; settings.loadingExit = oldExit;
-                settings.load.Enabled = oldLoad; settings.activate.Enabled = oldActivate;
                 if (setup.Any(item => item.isLoaded && item.isActive)) EditorSceneManager.RestoreSceneManagerSetup(setup);
                 AssetDatabase.DeleteAsset(path);
             }

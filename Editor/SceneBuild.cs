@@ -92,13 +92,13 @@ namespace RiseOn.Scene.Editor {
             var errors = Errors().ToArray();
             if (errors.Length > 0) throw new BuildFailedException(string.Join("\n", errors));
         }
-        internal static IEnumerable<string> Errors() { return Issues().Select(issue => issue.Message); }
-        internal static IEnumerable<Issue> Issues() {
+        internal static IEnumerable<string> Errors(bool? bootEnabled = null) { return Issues(bootEnabled).Select(issue => issue.Message); }
+        internal static IEnumerable<Issue> Issues(bool? bootEnabled = null) {
+            var sceneBootEnabled = bootEnabled ?? RiseOn.Bootstrapper.Editor.BootSettingsNavigation.IsEnabled(SceneSdk.Boot.Load);
             var settings = SceneSettings.Current;
             var boot = SceneBootSettings.Current;
-            if (boot.load.Enabled || boot.activate.Enabled) {
+            if (sceneBootEnabled) {
                 foreach (var error in SceneSdk.Boot.Load.Validate()) yield return new Issue(error, boot, "load");
-                if (SceneBuild.Effective.FirstOrDefault(scene => scene.enabled)?.path != AssetDatabase.GUIDToAssetPath(boot.loading.Guid)) yield return new Issue("The configured loading scene must be first in the effective Build Profile.", boot, "build");
                 if (!SceneBuild.Effective.Any(scene => scene.enabled && AssetDatabase.AssetPathToGUID(scene.path) == boot.destination.Guid)) yield return new Issue("The initial Boot destination must be enabled in the effective Build Profile.", boot, "destination");
                 if (boot.loadingExit is BootLoadingExit && InspectLoading(boot) is Issue bindingIssue) yield return bindingIssue;
             }
@@ -112,7 +112,7 @@ namespace RiseOn.Scene.Editor {
                 if (item.transition == null) yield return new Issue("Assign an effect prefab for every override.", settings, "overrides");
                 if (item.memoryPolicy is SceneMemoryPolicy.UnloadThenLoad && item.transition != null && (item.transition.Kind is not SceneTransitionKind.Cover || !item.transition.SupportsUnloadFirst)) yield return new Issue("UnloadThenLoad requires a source-independent Cover prefab.", settings, "overrides");
             }
-            foreach (var effect in settings.overrides.Select(item => item.transition).Append(settings.transition).Append(boot.load.Enabled ? boot.loadingExit : null).Where(effect => effect != null).Distinct()) {
+            foreach (var effect in settings.overrides.Select(item => item.transition).Append(settings.transition).Append(sceneBootEnabled ? boot.loadingExit : null).Where(effect => effect != null).Distinct()) {
                 if (!PrefabUtility.IsPartOfPrefabAsset(effect)) yield return new Issue("Effects must reference prefab assets: " + effect.name, effect, "transition");
                 var data = new SerializedObject(effect);
                 foreach (var name in new[] { "exitSeconds", "enterSeconds", "seconds", "featherPixels" }) {
