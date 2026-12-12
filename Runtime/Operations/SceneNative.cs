@@ -63,7 +63,9 @@ namespace RiseOn.Scene {
         internal static void ResetFrameBarrier() { frameBarrier = RenderBarrier; }
         private static async Task RenderBarrier() {
             await Awaitable.NextFrameAsync();
-            await Awaitable.EndOfFrameAsync();
+            // Batch mode never reaches an end of frame, so the next frame closes the rendered one.
+            if (Application.isBatchMode) await Awaitable.NextFrameAsync();
+            else await Awaitable.EndOfFrameAsync();
         }
     }
 }

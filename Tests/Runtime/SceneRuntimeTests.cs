@@ -23,7 +23,6 @@ namespace RiseOn.Scene.Tests {
             yield return SceneManager.LoadSceneAsync("Assets/SceneTests/Source.unity", LoadSceneMode.Single);
             SceneRuntime.Reset(); ProbeEffect.ResetState();
             SceneCatalog.Install("test", new[] { source, target, independent, loading }, new[] { "Assets/SceneTests/Source.unity", "Assets/SceneTests/Target.unity", "Assets/SceneTests/Independent.unity", "Assets/SceneTests/Loading.unity" });
-            SceneNative.frameBarrier = Barrier;
             prefab = new GameObject("Test effect template").AddComponent<ProbeEffect>(); UnityEngine.Object.DontDestroyOnLoad(prefab.gameObject);
         }
         [UnityTearDown] public IEnumerator Cleanup() {
@@ -31,7 +30,6 @@ namespace RiseOn.Scene.Tests {
             foreach (var host in UnityEngine.Object.FindObjectsByType<SceneHost>(FindObjectsSortMode.None)) UnityEngine.Object.Destroy(host.gameObject);
             Time.timeScale = 1; yield return null;
         }
-        private static async Task Barrier() { await Awaitable.NextFrameAsync(); }
         private static IEnumerator Run(Task task) {
             var deadline = Time.realtimeSinceStartup + 25;
             while (!task.IsCompleted && Time.realtimeSinceStartup < deadline) yield return null;
@@ -294,7 +292,7 @@ namespace RiseOn.Scene.Tests {
             static async Task Test() {
                 var load = SceneManager.LoadSceneAsync("Assets/SceneTests/Loading.unity", LoadSceneMode.Single);
                 while (!load.isDone) await Awaitable.NextFrameAsync();
-                SceneRuntime.Reset(); SceneNative.frameBarrier = Barrier;
+                SceneRuntime.Reset();
                 SceneCatalog.Install("test", new[] { loading, target }, new[] { "Assets/SceneTests/Loading.unity", "Assets/SceneTests/Target.unity" });
                 var binding = UnityEngine.Object.FindFirstObjectByType<LoadingSceneBinding>(); var exit = new GameObject("Boot exit template").AddComponent<BootLoadingExit>(); UnityEngine.Object.DontDestroyOnLoad(exit.gameObject);
                 try {
