@@ -1,10 +1,10 @@
 {
   "name": "com.riseon.scene",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "displayName": "RiseOn Scene",
   "description": "Typed scene loading and coordinated transitions for Unity",
   "unity": "6000.3",
-  "documentationUrl": "https://github.com/riseongamestudio/Scene/blob/v3.0.0/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/Scene/blob/v3.0.1/README.md",
   "author": {
     "name": "RiseOn"
   },
@@ -28,5 +28,11 @@
       "description": "A custom Cover and a typed Continuous proxy handoff.",
       "path": "Samples~/CustomEffects"
     }
+  ],
+  "keywords": [
+    "scene-management",
+    "transitions",
+    "loading",
+    "unity"
   ]
 }

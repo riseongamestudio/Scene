@@ -1,9 +1,9 @@
 # Identity
 
-[Về tổng quan](../../README.md)
+[Back to overview](../../README.md)
 
-Dev serialize SceneId, struct GUID 32 ký tự của `.unity`; không build index hoặc scene name. `Scenes.Gameplay` là static readonly, không dùng làm case hằng; dùng == hoặc when. Giữ .meta khi move/rename.
+Developers serialize SceneId, a 32-character GUID struct for a `.unity` asset, rather than a build index or scene name. `Scenes.Gameplay` is static readonly and cannot be a constant case label; use == or when. Preserve .meta files when moving/renaming.
 
-Generated class global Scenes và GUID→full path nằm cùng file/fingerprint, assembly riêng. Member chỉ có enabled scenes. Đổi profile có thể đổi API. Dev bấm Apply để sinh code; invalid/duplicate input báo lỗi và chặn Apply/build. Dev rename theo GUID qua Preview renames → Refactor callers and apply catalog ở trang Scene; Revert phục hồi caller/catalog/mapping, không đổi asset/build list. Mapping nằm tại ProjectSettings/RiseOnSceneNames.json, cần commit cùng generated code. Build validator kiểm cả effective list và actual BuildPlayerOptions.scenes; custom list khác bị chặn.
+The global generated Scenes class and GUID→full path table share a file/fingerprint in a separate assembly. Members include enabled scenes only. Switching profiles can change the API. Click Apply to generate code; invalid/duplicate input reports errors and blocks Apply/build. Rename by GUID with Preview renames → Refactor callers and apply catalog on the Scene page; Revert restores callers/catalog/mapping without changing assets or the build list. Commit ProjectSettings/RiseOnSceneNames.json with generated code. Build validation checks both the effective list and actual BuildPlayerOptions.scenes; a different custom list is rejected.
 
-SceneHandle chứa exact Unity Scene instance và SceneId. Value chuyển native handle thành int để log/compare; không lưu vào save. Reload cùng SceneId tạo handle khác. Không dùng lookup GUID/name thay unload handle.
+SceneHandle contains the exact Unity Scene instance and SceneId. Value exposes the native handle as int for logging/comparison; do not persist it in saves. Reloading the same SceneId produces a different handle. Do not replace exact unload handles with GUID/name lookup.

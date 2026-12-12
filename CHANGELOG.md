@@ -1,90 +1,95 @@
-# Lịch sử thay đổi
+# Changelog
 
-Theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Người dùng đọc trước khi nâng package.
+This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-12
+
+### Fixed
+
+- Scene operations complete in Unity batch mode, including `-nographics`, by waiting for two player-loop frames instead of an end-of-frame callback. Rendered sessions retain the next-frame/end-of-frame barrier.
+- Crossfade reports an explicit error before scene work when no graphics device is available; it requires GPU capture.
+- Runtime tests use the production frame barrier and cover default Cover Load and LoadAdditive completion.
+
 ## [3.0.0] - 2026-12-08
 
+### Changed
 
-### Thay đổi
-
-- Dev cấu hình lịch boot theo profile của Bootstrapper 4.0.0; pack khai mặc định qua `CreateDefaults()` và giữ cấu hình nghiệp vụ riêng.
-- Consumer nhận lỗi rõ khi chờ trước kích hoạt hoặc khi profile tắt step; dependency RiseOn khớp các version đã kiểm trong sandbox local.
+- Developers configure boot schedules through Bootstrapper 4.0.0 profiles; the package declares defaults through `CreateDefaults()` and retains its own business settings.
+- Consumers receive explicit errors when waiting before startup or when a profile disables a step; RiseOn dependencies match the versions verified in the local sandbox.
 
 ## [2.0.1] - 2026-12-07
 
-### Thay đổi
+### Changed
 
-- Dev tích hợp cài `com.riseon.utils` tối thiểu 5.1.3 để rename trong settings (Preview/Refactor/Undo qua CodeRename) chạy tiến trình phân tích bằng GC workstation, không vượt giới hạn 60 giây ở lần chạy đầu.
-
-- Dev cài Bootstrapper tối thiểu 3.1.0; Scene Activate tự phụ thuộc mọi step đang bật và không Background trước khi bàn giao Home, gồm Consent mặc định. Dev đặt dữ liệu cần trước gameplay thành blocking trên Bootstrapper; validator báo vòng phụ thuộc nếu blocking step chờ ngược Activate. Loading prefab giữ định dạng import hợp lệ.
+- Integrators install `com.riseon.utils` 5.1.3 or newer so settings renames (Preview/Refactor/Undo through CodeRename) run analysis with workstation GC and stay within the 60-second limit on the first run.
+- Developers install Bootstrapper 3.1.0 or newer. Scene Activate automatically depends on every enabled, non-background step before handing over Home, including the default Consent step. Developers mark data needed before gameplay as blocking in Bootstrapper; validation reports a dependency cycle when a blocking step waits on Activate. The loading prefab retains a valid import format.
 
 ## [2.0.0] - 2026-12-06
 
 ### Changed
 
-- Dev dùng `RiseOn.Scene.SceneSdk` và cặp Scene Boot Load/Activate duy nhất; dev không cần tắt common steps của Bootstrapper. Contract BootStep không đổi.
-- Dev tạo Scene settings và Scene Boot settings bằng một nút tại `Assets/RiseOn/Scene/Resources`; preset project tạo tại `Assets/RiseOn/Scene/Presets`, catalog sinh tại `Assets/RiseOn/Scene/Generated`.
-- Dev xóa build scene bằng IconButton/SdfIconType.X chung, tooltip Remove build scene; xác nhận vẫn nêu ảnh hưởng tới caller.
-- Dev đọc đúng phạm vi nút Apply scene catalog, Refactor callers and apply catalog, Revert last catalog and callers; Revert hỏi xác nhận và giữ tên asset/build list. Dev rời trang còn sửa build list/preview chọn Apply catalog and callers hoặc Discard build list edits; Discard giữ nguyên scene assets và file đã Apply.
-- Dev Discard build list để khôi phục global list qua `globalScenes` và từng profile đã sửa cùng Override mode, kể cả sau khi chuyển profile. Đổi profile đơn thuần không tính là chỉnh sửa; Discard không đổi active profile và không ghi catalog.
-- Dev cài Utils 5.1.1 và Bootstrapper 3.0.0 tối thiểu; Bootstrapper 3.0.0 được cài từ registry. Dev build desktop/WebGL qua validator cấu hình, không có chặn theo target.
+- Developers use `RiseOn.Scene.SceneSdk` and its single Scene Boot Load/Activate pair without disabling Bootstrapper's common steps. The BootStep contract is unchanged.
+- Developers create Scene settings and Scene Boot settings with one button under `Assets/RiseOn/Scene/Resources`; project presets are created under `Assets/RiseOn/Scene/Presets`, and the catalog is generated under `Assets/RiseOn/Scene/Generated`.
+- Developers remove build scenes with the shared IconButton/SdfIconType.X control and its Remove build scene tooltip; confirmation still describes the effect on callers.
+- Developers can read the exact scope of Apply scene catalog, Refactor callers and apply catalog, and Revert last catalog and callers. Revert requests confirmation and preserves asset names and the build list. When leaving the page with build-list edits or a preview, choose Apply catalog and callers or Discard build list edits; Discard preserves scene assets and already applied files.
+- Discard restores the global build list through `globalScenes` and every edited profile with its Override mode, including after switching profiles. Switching profiles alone is not an edit. Discard does not change the active profile or write the catalog.
+- Developers install Utils 5.1.1 and Bootstrapper 3.0.0 or newer; Bootstrapper 3.0.0 is installed from the registry. Desktop/WebGL builds use configuration validation without a target restriction.
 
-### Nâng cấp
+### Upgrade
 
-- Dev chuyển generated folder cũ `Assets/Generated/RiseOn/Scene` sang `Assets/RiseOn/Scene/Generated`, giữ `.meta`, trước khi Apply scene catalog để tránh hai assembly/generated type trùng nhau.
-- Dev chuyển `RiseOnSceneSettings.asset` và `RiseOnSceneBootSettings.asset` từ Resources cũ sang `Assets/RiseOn/Scene/Resources`, giữ `.meta`. Tool không tự chuyển file cũ.
-- Dev nâng Bootstrapper lên 3.0.0; thay predecessor dùng facade cũ của Bootstrapper bằng `RiseOn.Scene.SceneSdk.Boot.Load` / `.Activate` và cấu hình loading/đích trong owner Scene.
+- Developers move the old generated folder `Assets/Generated/RiseOn/Scene` to `Assets/RiseOn/Scene/Generated`, preserving `.meta` files, before applying the scene catalog to avoid duplicate assemblies/generated types.
+- Developers move `RiseOnSceneSettings.asset` and `RiseOnSceneBootSettings.asset` from the old Resources folder to `Assets/RiseOn/Scene/Resources`, preserving `.meta` files. Tools do not move old files automatically.
+- Developers upgrade Bootstrapper to 3.0.0, replace predecessors using its old facade with `RiseOn.Scene.SceneSdk.Boot.Load` / `.Activate`, and configure loading/destination scenes under the Scene owner.
 
 ## [1.1.1] - 2026-12-05
 
 ### Changed
 
-- Dev bảo trì Editor dùng field lowerCamelCase trong preview catalog và các chỗ truy cập tương ứng; giữ nguyên workflow Apply, refactor và Revert.
-- Dev cài Bootstrapper 2.0.0 đã phát hành từ registry cùng đợt; giữ nguyên hai bước Boot của Scene.
+- Editor maintainers use lowerCamelCase fields in catalog previews and their callers; Apply, refactor, and Revert retain the same workflow.
+- Developers install Bootstrapper 2.0.0, released to the registry in the same round; Scene retains its two Boot steps.
 
 ## [1.1.0] - 2026-12-05
 
 ### Changed
 
-- Dev Apply catalog theo thao tác explicit; rename giữ GUID có Preview renames / Refactor and Apply bằng Utils CodeRename / Revert cho caller, generated code và mapping. Apply chặn xóa/tắt scene còn caller và preview lỗi thời.
-- Dev dùng status mặc định trên platform chưa hỗ trợ nhận lỗi appearance rõ trước khi tạo view; dùng Status View Prefab riêng cho các platform đó.
-
-- Dev cấu hình Effect View Prefab và Status View Prefab tại Project Settings > RiseOn > Scene cho view thụ động xuất hiện trong build thật; preset/custom effect và indicator giữ uGUI.
-- Người chơi thấy status mặc định có surface/text light/dark theo Android uiMode, iOS appearance, Windows app theme hoặc Editor skin; status cập nhật cả khi progress không đổi. Fade nghệ thuật và failure safety cover giữ màu của effect/màu đen bảo vệ.
-- Dev sửa Cover order ngoài dải khuyến nghị 10000–19999; mặc định vẫn 15000. Validator chỉ chặn số vượt phạm vi Canvas -32768–32767.
+- Developers apply the catalog explicitly. GUID-preserving renames support Preview renames / Refactor and Apply through Utils CodeRename / Revert for callers, generated code, and mapping. Apply blocks deletion/disabling of referenced scenes and stale previews.
+- Developers using the default status view on an unsupported platform receive an explicit appearance error before view creation; they use a custom Status View Prefab on those platforms.
+- Developers configure Effect View Prefab and Status View Prefab under Project Settings > RiseOn > Scene for passive views shown in real builds; presets/custom effects and the indicator retain uGUI.
+- Players see light/dark surfaces and text in the default status view according to Android uiMode, iOS appearance, Windows app theme, or Editor skin. Status updates even when progress does not change. Artistic Fade and the failure safety cover retain the effect color and protective black, respectively.
+- Developers can set Cover order outside the recommended 10000-19999 range; the default remains 15000. Validation rejects only values outside Canvas limits of -32768-32767.
 
 ### Upgrade
 
-- Dev cập nhật Utils tối thiểu 5.0.0 để dùng CodeRename.Preview/Apply. Dev bấm Apply sau khi sửa build list/profile, commit mapping `ProjectSettings/RiseOnSceneNames.json` cùng generated code; project có catalog cũ được nhận mapping từ GUID/member hiện có trước khi áp dụng rename. SceneBuild.Generate giữ chữ ký, nay chặn rename cần preview thay vì tự phá caller.
-- Dev giữ nguyên prefab, SceneIndicator.Render và cấu hình đã serialize; không đổi API runtime. Artist muốn giữ art status riêng gán Status View Prefab; pack không áp theme lên prefab đó.
+- Developers upgrade Utils to 5.0.0 or newer for CodeRename.Preview/Apply. Click Apply after build-list/profile edits and commit `ProjectSettings/RiseOnSceneNames.json` with generated code. Projects with an existing catalog recover mappings from its current GUID/member pairs before applying renames. SceneBuild.Generate retains its signature and now blocks renames that need a preview instead of breaking callers automatically.
+- Developers retain existing prefabs, SceneIndicator.Render, and serialized configuration; the runtime API is unchanged. Artists assign a custom Status View Prefab to preserve their own art; the package does not theme that prefab.
 
 ## [1.0.0] - 2026-12-04
 
 ### Added
 
-- SceneId GUID, exact handles và generated Scenes theo effective Build Profile.
-- Load, Reload, LoadAdditive, Unload, Busy, snapshot và app hooks.
-- Cover/Continuous; sáu preset; shader gradient-mask; delayed indicator.
-- BootLoadingExit, Transitions graph authoring, prefab presets và custom effect samples.
-- Hai Bootstrapper steps thật, Scene settings owner, Project Settings và validator.
-- EditMode/native PlayMode tests; Odin gates và template tooling.
-- Analyzer RSC001 cảnh báo native scene switching trong assembly dùng Scene, hỗ trợ pragma disable.
+- GUID-based SceneId, exact handles, and generated Scenes from the effective Build Profile.
+- Load, Reload, LoadAdditive, Unload, Busy, snapshots, and app hooks.
+- Cover/Continuous, six presets, a gradient-mask shader, and a delayed indicator.
+- BootLoadingExit, Transitions graph authoring, prefab presets, and custom effect samples.
+- Two real Bootstrapper steps, a Scene settings owner, Project Settings, and validation.
+- EditMode/native PlayMode tests, Odin gates, and template tooling.
+- Analyzer RSC001 warns about native scene switching in assemblies using Scene and supports pragma suppression.
 
 ### Changed
 
-- Pin Transitions 1.0.0; kiểm adapter graph/slide với artifact phát hành.
+- Pinned Transitions 1.0.0 and verified graph/Slide adapters against the released artifact.
 
 ### Fixed
 
-- Lỗi lúc nhận operation giữ đúng phase, kết quả đã settle và toàn bộ lỗi observer cho caller.
-- Wipe nhận texture mask tùy biến khi artist gán vào prefab.
-- Preview mask giải phóng material đúng vòng đời EditMode.
-- Multicast Prepare await từng subscriber theo thứ tự, giữ fraction/lifetime riêng; notification gọi đủ subscriber và gom lỗi.
-- Indicator tự yêu cầu RectTransform/CanvasGroup; validator chặn prefab thiếu component cần thiết.
-- Continuous replacement giữ input/blocker qua frame barrier sau SourceUnloaded, gồm Reload và Boot.
-- BootLoadingExit kiểm LoadingSceneBinding/CanvasGroup trong loading scene đã lưu; diagnostic mở đúng scene.
-- Token riêng của Boot Activate được liên kết với token Load tới commit/settle.
-- Current chỉ nhận initial scene một lần; request từ chối Current/additive mất ngoài SDK trước hooks/native work, giữ nguyên ownership.
-- Thu hẹp ba getter preset về internal; Source thụt dưới Directed pair và helper Settings nằm trong OnGUI.
+- Operation acquisition failures preserve the correct phase, settled result, and all observer errors for callers.
+- Wipe accepts a custom texture mask assigned by the artist.
+- Mask previews release materials according to the EditMode lifecycle.
+- Multicast Prepare awaits each subscriber in order with its own fraction/lifetime; notifications call every subscriber and aggregate errors.
+- The indicator requires RectTransform/CanvasGroup; validation rejects prefabs missing required components.
+- Continuous replacement retains input/blocker ownership through the frame barrier after SourceUnloaded, including Reload and Boot.
+- BootLoadingExit validates LoadingSceneBinding/CanvasGroup in the saved loading scene; diagnostics open that exact scene.
+- Boot Activate's separate token is linked with Load's token through commit/settlement.
+- Current adopts the initial scene once. Requests reject Current/additive scenes removed outside the SDK before hooks/native work, preserving ownership.
+- Restricted three preset getters to internal, indented Source beneath Directed pair, and moved the Settings helper into OnGUI.

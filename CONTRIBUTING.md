@@ -1,5 +1,5 @@
-# Đóng góp
+# Contributing
 
-Tác giả và reviewer đọc [luật RiseOn](https://github.com/riseongamestudio/upm/blob/f2dcb42dfeb35108ad7bb104513df4f76eb5b317/CONTRIBUTING.md), kiểm sandbox và ghi thay đổi trong CHANGELOG trước khi phát hành.
+Authors and reviewers read the [RiseOn rules](https://github.com/riseongamestudio/upm/blob/aaf247b2f062e299945a67000425bd593d700074/CONTRIBUTING.md), validate the sandbox, and record changes in CHANGELOG before release.
 
-Người sửa analyzer đọc [Generator](Generator~/README.md), chạy `tools/build-analyzer.ps1 -Check` và analyzer tests trước commit; DLL đã đóng gói phải khớp source.
+Analyzer maintainers read [Generator](Generator~/README.md) and run `tools/build-analyzer.ps1 -Check` and the analyzer tests before committing; the packaged DLL must match its source.

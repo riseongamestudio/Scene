@@ -37,6 +37,27 @@ namespace RiseOn.Scene.Tests {
             if (task.IsFaulted) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(task.Exception.GetBaseException()).Throw();
             Assert.That(task.IsCanceled, Is.False);
         }
+        [UnityTest] public IEnumerator DefaultCoverLoadAndAdditiveComplete() { return Run(Test());
+            static async Task Test() {
+                if (SystemInfo.graphicsDeviceType is UnityEngine.Rendering.GraphicsDeviceType.Null) {
+                    var crossfade = Resources.Load<SceneTransition>("SceneTestEffects/Crossfade");
+                    Assert.That(crossfade, Is.Not.Null);
+                    var unsupported = await SceneSdk.Load(target, new SceneOptions { Transition = crossfade });
+                    Assert.That(unsupported.Outcome, Is.EqualTo(SceneOutcome.Failed));
+                    Assert.That(unsupported.Exception.Message, Does.Contain("requires a graphics device"));
+                    Assert.That(SceneManager.GetSceneByPath("Assets/SceneTests/Target.unity").isLoaded, Is.False);
+                }
+                var loaded = await SceneSdk.Load(target);
+                Assert.That(loaded.Outcome, Is.EqualTo(SceneOutcome.Succeeded), loaded.Exception?.ToString());
+                Assert.That(loaded.ReadyForInput, Is.True);
+                var additive = await SceneSdk.LoadAdditive(independent);
+                Assert.That(additive.Outcome, Is.EqualTo(SceneOutcome.Succeeded), additive.Exception?.ToString());
+                Assert.That(additive.ReadyForInput, Is.True);
+                Assert.That(additive.Handle.IsLoaded, Is.True);
+                Assert.That(SceneSdk.Current, Is.EqualTo(loaded.Handle));
+                Assert.That(SceneSdk.IsTransitioning, Is.False);
+            }
+        }
         [UnityTest] public IEnumerator ReplacesCurrentAndNotifiesAfterExactUnload() { return Run(Test());
             static async Task Test() {
                 var events = new List<string>(); SceneHandle previous = default;

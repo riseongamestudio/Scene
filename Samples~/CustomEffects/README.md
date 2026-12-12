@@ -1,11 +1,11 @@
 # Custom effects
 
-[Về tổng quan](../../README.md)
+[Back to overview](../../README.md)
 
-Dev import sample trong Package Manager; tạo prefab CustomFade hoặc SharedSpriteTransition rồi gán ở Scene settings. CustomFade cần CanvasGroup bao opaque full-viewport Image và field cover. Một unscaled clock, token và context.IsPaused; IsCovered kiểm alpha đúng 1.
+Developers import the sample in Package Manager, create a CustomFade or SharedSpriteTransition prefab, and assign it in Scene settings. CustomFade needs a CanvasGroup around an opaque full-viewport Image and its cover field. It uses one unscaled clock, cancellation token, and context.IsPaused; IsCovered checks alpha exactly 1.
 
-Để thử ngay, dev lưu/đóng scene chưa có tên rồi bấm **RiseOn > Scene > Create Continuous Demo** trong project thử, thêm SceneDemoSource/SceneDemoTarget vào build list trang Scene, mở Source rồi Play và bấm Next scene. Tool explicit tạo hai scene và prefab trong Assets/SceneDemo, không đổi build list hoặc scene đang mở. Backdrop/camera sống theo app; logo di chuyển qua proxy. Manager stage content/ẩn logo ngay Awake khi scene được load làm đích và giữ một backdrop khi chuyển qua lại.
+For a quick trial, save/close any unnamed scene, then click **RiseOn > Scene > Create Continuous Demo** in a test project. Add SceneDemoSource/SceneDemoTarget to the Scene page's build list, open Source, enter Play, and click Next scene. This explicit tool creates two scenes and a prefab in Assets/SceneDemo without changing the build list or open scene. The backdrop/camera live for the app; a proxy moves the logo. The manager stages content/hides the logo in Awake when loaded as the destination and keeps one backdrop across repeated transitions.
 
-Continuous cần SharedSpriteBinding ở source/target, Image logo cùng sprite và CanvasGroup content. Source alpha 1/logo enabled; target author alpha 0/logo disabled trước activation. Shared backdrop/camera nằm trong additive độc lập do game giữ. Không match string/tag.
+Continuous needs SharedSpriteBinding in source/target, a logo Image with the same sprite, and a content CanvasGroup. Source has alpha 1/logo enabled; author target with alpha 0/logo disabled before activation. The game owns the shared backdrop/camera in an independent additive scene. No string/tag matching is used.
 
-Exit tạo proxy trong host, lấy bounds qua CanvasScaler/camera, giấu source logo khi proxy nhận visual, fade source content. Enter lấy target bounds sau layout, tween cùng proxy, fade target content tại chỗ, bật target logo lúc bàn giao rồi dọn. Source còn tới hết Enter. Không Covered: UI/game cần choreography riêng. Sample chỉ axis-aligned uGUI sprite cùng art/color; rotation/world object/morph/lighting thuộc game.
+Exit creates a proxy in the host, calculates bounds through CanvasScaler/camera, hides the source logo as the proxy acquires the visual, and fades source content. Enter reads target bounds after layout, tweens the same proxy, fades target content in place, enables the target logo at handoff, then cleans up. The source remains until Enter finishes. There is no Covered event: UI/game choreography is separate. The sample supports axis-aligned uGUI sprites with the same art/color; rotation/world objects/morphing/lighting belong to the game.

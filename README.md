@@ -1,39 +1,42 @@
 # RiseOn Scene
 
-Gọi Unity scene bằng SceneId, giữ đúng instance và phối hợp chuyển cảnh qua hai lịch Cover / Continuous. Dev cấu hình build list, hiệu ứng và overrides tại **Project Settings > RiseOn > Scene**.
+Load Unity scenes by SceneId, retain exact instances, and coordinate Cover and Continuous transitions. Developers configure the build list, effects, and overrides in **Project Settings > RiseOn > Scene**.
 
-Package `com.riseon.scene`, namespace `RiseOn.Scene`. Một Current và các additive độc lập; game giữ route, save, camera, audio và input gateway.
+Package `com.riseon.scene`, namespace `RiseOn.Scene`. The package owns one Current scene and independent additive scenes; the game owns routing, saves, cameras, audio, and its input gateway.
 
-## Mục lục
+Scene operations complete in batch mode, with graphics or `-nographics`; effects that require GPU capture need a graphics device.
 
-- [Yêu cầu](#yêu-cầu)
-- [Cài đặt](#cài-đặt)
-- [Tổng quan](#tổng-quan)
-- [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
-- [Thành phần](#thành-phần)
-- [Lịch sử thay đổi](#lịch-sử-thay-đổi)
-- [Giấy phép](#giấy-phép)
+## Contents
 
-## Yêu cầu
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Overview](#overview)
+- [Quick start](#quick-start)
+- [Components](#components)
+- [Change log](#change-log)
+- [Startup profiles](#startup-profiles)
+- [License](#license)
 
-| Phụ thuộc | Version | Cách có | Dùng cho |
+## Requirements
+
+| Dependency | Version | Installation | Purpose |
 |---|---|---|---|
-| Unity | 6000.3 | Cài Unity Hub | Build Profile, additive scene API và frame barrier |
-| Odin Inspector | SDK có license | Cài tay từ Asset Store | Mọi assembly RiseOn yêu cầu Odin; thiếu chỉ báo Requirements |
-| `com.riseon.utils` | 6.0.0 | Tự cài theo `package.json`, registry RiseOn | Settings controls, Undo, deferred save và CodeRename |
-| `com.riseon.transitions` | 1.0.0 | Tự cài theo `package.json`, registry RiseOn | Graph authoring, rest, mixer và Slide Offset |
-| `com.riseon.bootstrapper` | 4.0.0 | Tự cài theo `package.json`, registry RiseOn | Assembly facade và hai bước Boot |
-| `com.annulusgames.lit-motion` | 2.0.2 | Tự cài theo `package.json`, OpenUPM | Scalar clock unscaled, dừng khi app nền |
-| `com.unity.ugui` | 2.0.0 | Tự cài theo `package.json`, Unity Registry | Canvas, Graphic và indicator |
-| `com.unity.modules.screencapture` | 1.0.0 | Module Unity, theo `package.json` | Một GPU snapshot khi chọn Crossfade |
-| `com.unity.modules.androidjni` | 1.0.0 | Module Unity, theo `package.json` | Đọc theme Android |
-| `com.unity.modules.imgui` | 1.0.0 | Module Unity, theo `package.json` | Project Settings |
+| Unity | 6000.3 | Unity Hub | Build Profile, additive scene API, and frame barrier |
+| Odin Inspector | Licensed SDK | Install manually from the Asset Store | Required by every RiseOn assembly; only Requirements diagnostics compile without it |
+| `com.riseon.utils` | 6.0.0 | Automatic, `package.json`, RiseOn registry | Settings controls, Undo, deferred save, and CodeRename |
+| `com.riseon.transitions` | 1.0.0 | Automatic, `package.json`, RiseOn registry | Graph authoring, rest pose, mixer, and Slide Offset |
+| `com.riseon.bootstrapper` | 4.0.0 | Automatic, `package.json`, RiseOn registry | Assembly facade and two Boot steps |
+| `com.annulusgames.lit-motion` | 2.0.2 | Automatic, `package.json`, OpenUPM | Unscaled scalar clock, paused while the app is in the background |
+| `com.unity.ugui` | 2.0.0 | Automatic, `package.json`, Unity Registry | Canvas, Graphic, and indicator |
+| `com.unity.modules.screencapture` | 1.0.0 | Unity module, `package.json` | One GPU snapshot for Crossfade |
+| `com.unity.modules.androidjni` | 1.0.0 | Unity module, `package.json` | Read the Android theme |
+| `com.unity.modules.imgui` | 1.0.0 | Unity module, `package.json` | Project Settings |
 
-“Tự cài” là Package Manager lấy version dependency từ registry của project, kể cả khi cài bằng Git URL. Dev cài Bootstrapper tối thiểu 4.0.0 từ registry RiseOn; dev phát triển đồng thời dependency có thể chủ động dùng file: trong manifest project thử.
+Automatic installation means Package Manager resolves dependency versions from the project's registries, including when installing by Git URL. Developers install Bootstrapper 4.0.0 or newer from the RiseOn registry; developers working on dependencies together can explicitly use file: references in a test project's manifest.
 
-## Cài đặt
+## Installation
 
-Dev thêm registry và dependency vào `Packages/manifest.json`:
+Developers add these registries and dependency to `Packages/manifest.json`:
 
 <!-- riseon:self-install -->
 ```json
@@ -42,31 +45,31 @@ Dev thêm registry và dependency vào `Packages/manifest.json`:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.annulusgames", "com.cysharp"] }
   ],
-  "dependencies": { "com.riseon.scene": "3.0.0" }
+  "dependencies": { "com.riseon.scene": "3.0.1" }
 }
 ```
 <!-- /riseon:self-install -->
 
-Dev cài bằng registry theo cấu hình trên. Git URL: `https://github.com/riseongamestudio/Scene.git`; local: `"com.riseon.scene": "file:D:/Unity/Projects/Scene"`. Git vẫn lấy dependency theo version từ registry; phụ thuộc RiseOn gián tiếp gồm Serializables và Utils.LitMotion. Người phát hành đọc [CONTRIBUTING](https://github.com/riseongamestudio/Scene/blob/v2.0.0/CONTRIBUTING.md).
+Install from the registry using the configuration above. Git URL: `https://github.com/riseongamestudio/Scene.git`; local: `"com.riseon.scene": "file:D:/Unity/Projects/Scene"`. Git installations still resolve versioned dependencies from the registry; indirect RiseOn dependencies include Serializables and Utils.LitMotion. Release maintainers read [CONTRIBUTING](CONTRIBUTING.md).
 
-## Tổng quan
+## Overview
 
-`Scenes` sinh trong `Assets/RiseOn/Scene/Generated` từ scene enabled của effective Build Profile. GUID giữ identity khi move/rename giữ `.meta`. Dev bấm **Apply scene catalog** để sinh catalog; đổi tên scene dùng **Preview renames → Refactor callers and apply catalog** để sửa đúng symbol trong caller và sinh API cùng lượt. Pack giữ tên đã áp dụng theo GUID tại `ProjectSettings/RiseOnSceneNames.json`; không tự sinh khi asset/list/profile đổi. **Revert last catalog and callers** phục hồi caller, catalog và mapping của lần Apply gần nhất trên máy này; tên asset/build list giữ nguyên, dev hoàn tác chúng riêng khi cần. Revert từ chối nếu file đã bị sửa sau Apply. Trùng identifier là lỗi có hai asset, không alias hay gắn số. Inspector SceneId có dropdown và nhận thả SceneAsset enabled.
+`Scenes` is generated in `Assets/RiseOn/Scene/Generated` from enabled scenes in the effective Build Profile. GUIDs preserve identity when moving or renaming assets with their `.meta` files. Developers click **Apply scene catalog** to generate the catalog. For scene renames, use **Preview renames → Refactor callers and apply catalog** to update the exact caller symbols and generated API together. The package stores applied names by GUID in `ProjectSettings/RiseOnSceneNames.json`; asset, list, or profile changes do not trigger generation. **Revert last catalog and callers** restores callers, catalog, and mapping from the most recent Apply on this machine; asset names and the build list stay as they are and must be undone separately. Revert rejects files edited after Apply. Duplicate identifiers report both assets as an error; no aliases or numbered names are created. The SceneId Inspector provides a dropdown and accepts enabled SceneAsset drag-and-drop.
 
-Dev rời trang khi còn sửa build list hoặc rename preview phải chọn **Apply catalog and callers** hoặc **Discard build list edits**. Discard khôi phục global list khi mở trang và từng profile tại lần đầu chỉnh sửa trên trang, gồm cả Override mode; chuyển profile đơn thuần không tính là chỉnh sửa. Discard giữ active profile và không hoàn tác tên scene asset, file đã Apply hay settings transition; Undo các phần đó riêng.
+Developers leaving the page with build-list edits or a rename preview must choose **Apply catalog and callers** or **Discard build list edits**. Discard restores the global list captured when the page opened and each profile captured on its first edit, including Override mode. Merely switching profiles is not an edit. Discard preserves the active profile and does not undo scene asset names, files already applied, or transition settings; undo those separately.
 
-Một request nhận quyền trước await đầu; request chồng trả **Busy ngay**. Prepare được await trước native load giữ activation. Cover phát Covered khi kín thật rồi unload nguồn dưới che; Continuous giữ nguồn tới Enter bàn giao, không Covered. Dev kiểm `SceneResult.Outcome` và `ReadyForInput` sau await.
+A request acquires ownership before its first await; overlapping requests return **Busy immediately**. Prepare is awaited before native loading holds activation. Cover emits Covered only when fully opaque, then unloads the source underneath it. Continuous retains the source until Enter hands over and does not emit Covered. Developers inspect `SceneResult.Outcome` and `ReadyForInput` after awaiting.
 
-Canvas Screen Space Overlay của Scene mặc định sortingOrder **15000**, thuộc dải **10000–19999**, chỉnh tại trang Scene. [Quy ước chung](https://github.com/riseongamestudio/PackageTemplate/blob/main/CONTRIBUTING.md#sorting-order) thuộc PackageTemplate. Pointer blocker không thay input gateway: app/UI dùng Started/Ended để khóa polling, Input Actions và Back. Lỗi có ReadyForInput=false cần khóa lỗi trước khi nhả khóa transition.
+Scene's Screen Space Overlay Canvas defaults to sortingOrder **15000**, in the **10000–19999** range, configurable on the Scene page. The [shared convention](https://github.com/riseongamestudio/PackageTemplate/blob/main/CONTRIBUTING.md#sorting-order) belongs to PackageTemplate. The pointer blocker does not replace the input gateway: the app/UI uses Started/Ended to gate polling, Input Actions, and Back. For failures with ReadyForInput=false, acquire an error lock before releasing the transition lock.
 
-Fade mặc định exit **150 ms**, enter **200 ms**, Linear; minimum hold / indicator display đều **0**. Sau **350 ms** còn chờ, indicator fade **100 ms**; ready thì enter ngay. Duration là lựa chọn thiết kế tham khảo [Material motion tokens](https://m3.material.io/styles/motion/easing-and-duration/tokens-specs); delay indicator là lựa chọn UX chưa benchmark. Không ETA hay timeout-success.
+Default Fade uses **150 ms** exit, **200 ms** enter, Linear; minimum hold and indicator display are both **0**. After **350 ms** of waiting, the indicator fades in over **100 ms**; readiness starts Enter immediately. Durations are design choices informed by [Material motion tokens](https://m3.material.io/styles/motion/easing-and-duration/tokens-specs); the indicator delay is a UX choice without a benchmark. There is no ETA or timeout-based success.
 
-## Hướng dẫn nhanh
+## Quick start
 
-1. Dev thả scene vào build list, bật/tắt, chọn First hoặc kéo thứ tự trong **Order and enable scenes**. Trang ghi rõ global list/profile override. Dev bấm **Apply scene catalog** sau khi sửa list/profile; rename dùng **Preview renames → Refactor callers and apply catalog**. Preview liệt kê caller trước khi ghi; xóa/tắt scene còn caller thì Apply liệt kê file và chặn để dev sửa trước.
-2. Game dùng pack không gọi thẳng SceneManager; mọi chuyển scene qua SceneSdk trên Unity thread. Warning **RSC001** chỉ lời gọi thay thế cho `LoadScene` / `LoadSceneAsync` / `SetActiveScene` / `UnloadScene` / `UnloadSceneAsync` (mọi overload, alias và method group) trong assembly tham chiếu `RiseOn.Scene` hoặc `RiseOn.Scene.Core`; các assembly của chính pack được miễn. Dev có thể tắt cục bộ bằng `#pragma warning disable RSC001` rồi bật lại bằng `#pragma warning restore RSC001`.
+1. Drag scenes into the build list, enable/disable them, choose First, or reorder in **Order and enable scenes**. The page identifies the global list/profile override. Click **Apply scene catalog** after list/profile edits; use **Preview renames → Refactor callers and apply catalog** for renames. Preview lists callers before writing; deleting/disabling a referenced scene lists the caller files and blocks Apply until they are fixed.
+2. Games using the package call SceneSdk on the Unity thread for scene changes. Warning **RSC001** suggests replacements for `LoadScene` / `LoadSceneAsync` / `SetActiveScene` / `UnloadScene` / `UnloadSceneAsync` (all overloads, aliases, and method groups) in assemblies referencing `RiseOn.Scene` or `RiseOn.Scene.Core`; the package's own assemblies are exempt. Disable locally with `#pragma warning disable RSC001`, then restore with `#pragma warning restore RSC001`.
 
-Nếu Current hoặc additive handle bị gỡ ngoài SDK, request trả NotReady với GUID/exact handle và ReadyForInput=false trước Started/native work. Dev sửa luồng gọi scene; pack giữ ownership để lỗi hiện rõ, không nhận lại active scene hoặc load bù.
+If Current or an additive handle is removed outside the SDK, requests return NotReady with the GUID/exact handle and ReadyForInput=false before Started/native work. Developers fix the scene call flow; the package retains ownership to expose the error and does not adopt another active scene or load a replacement.
 
 ```csharp
 using RiseOn.Scene;
@@ -78,34 +81,34 @@ SceneResult shared = await SceneSdk.LoadAdditive(Scenes.SharedWorld);
 await SceneSdk.Unload(shared.Handle);
 ```
 
-3. Dev chọn Effect View Prefab/Status View Prefab và Cover order tại Project Settings > RiseOn > Scene (mặc định 15000, dải che khuyến nghị 10000–19999; sửa được trong phạm vi Canvas). View chỉ vẽ giữ uGUI; status mặc định theo theme Android/iOS/Windows/Editor, custom prefab tự định art. Scene không tạo EventSystem; pointer blocker cần EventSystem/module của game và game tự gate raw input. Default Fade dùng ngay; dev bấm Create Scene settings để lưu tại `Assets/RiseOn/Scene/Resources/RiseOnSceneSettings.asset`. Dev bấm Create Scene Boot settings ở owner Scene trên trang Bootstrapper để lưu `RiseOnSceneBootSettings.asset` cùng thư mục Resources. Chọn [preset](Runtime/Transitions/Assets/Presets); **Create effect presets** tạo bản project tại `Assets/RiseOn/Scene/Presets` để sửa. Ưu tiên request → directed pair → target → default; pure Unload dùng source → default.
-4. Artist/tác giả effect đọc [authoring](Runtime/Transitions/README.md), duplicate prefab hoặc import [Custom Effects](Samples~/CustomEffects/README.md) trong Package Manager.
-5. Dev bật cặp duy nhất `RiseOn.Scene.SceneSdk.Boot.Load` / `.Activate` tại Bootstrapper, gán LoadingSceneBinding và BootLoadingExit. Scene sở hữu scene API, loading và đích; Bootstrapper chỉ điều phối step, không có facade/cặp scene step khác. Home load dưới loading; loading rời sau readiness. Xem [Boot](Runtime/Boot/README.md).
+3. Select Effect View Prefab/Status View Prefab and Cover order in Project Settings > RiseOn > Scene (default 15000, recommended cover range 10000–19999; editable within Canvas limits). Drawing-only views use uGUI; default status follows Android/iOS/Windows/Editor appearance, while custom prefabs own their art. Scene creates no EventSystem; the pointer blocker needs the game's EventSystem/module, and the game gates raw input. Default Fade works immediately. Click Create Scene settings to save `Assets/RiseOn/Scene/Resources/RiseOnSceneSettings.asset`. Click Create Scene Boot settings under the Scene owner on the Bootstrapper page to save `RiseOnSceneBootSettings.asset` in the same Resources folder. Choose a [preset](Runtime/Transitions/Assets/Presets); **Create effect presets** creates editable project copies in `Assets/RiseOn/Scene/Presets`. Priority is request → directed pair → target → default; pure Unload uses source → default.
+4. Artists and effect authors read [authoring](Runtime/Transitions/README.md), duplicate a prefab, or import [Custom Effects](Samples~/CustomEffects/README.md) in Package Manager.
+5. Enable the single pair `RiseOn.Scene.SceneSdk.Boot.Load` / `.Activate` in Bootstrapper and assign LoadingSceneBinding and BootLoadingExit. Scene owns the scene API, loading, and destination; Bootstrapper only coordinates steps and has no separate scene facade/step pair. Home loads under the loading scene, which leaves after readiness. See [Boot](Runtime/Boot/README.md).
 
-Game author target Continuous chưa lộ; tự quản camera/listener/EventSystem và async readiness. Scene không tự ẩn roots hoặc đợi async Start. Next-frame + end-of-frame là engine barrier; logic test batchmode không chứng minh GPU/display hoặc no-flash.
+The game authors Continuous targets so they are not initially visible and manages cameras/listeners/EventSystems and asynchronous readiness. Scene does not hide roots or wait for asynchronous Start. In rendered sessions the engine barrier uses next-frame plus end-of-frame; batch mode uses two next-frame waits. Batch tests do not prove GPU/display behavior or absence of flashes.
 
-## Thành phần
+## Components
 
-| Thành phần | Người đọc và nhiệm vụ |
+| Component | Reader and responsibility |
 |---|---|
-| [Identity](Runtime/Identity/README.md) | Dev dùng SceneId và generated Scenes |
-| [Operations](Runtime/Operations/README.md) | Dev xử lý kết quả, cancellation, lifetime |
-| [Hooks](Runtime/Hooks/README.md) | Tác giả pack sống theo app |
-| [Transitions](Runtime/Transitions/README.md) | Artist và tác giả effect |
-| [Boot](Runtime/Boot/README.md) | Dev phối hợp startup/native ad |
-| [Editor](Editor/README.md) | Dev cấu hình/custom build |
-| [Tests](Tests/README.md) | Người kiểm batchmode và giới hạn |
+| [Identity](Runtime/Identity/README.md) | Developers using SceneId and generated Scenes |
+| [Operations](Runtime/Operations/README.md) | Developers handling results, cancellation, and lifetime |
+| [Hooks](Runtime/Hooks/README.md) | Authors of app-lifetime packages |
+| [Transitions](Runtime/Transitions/README.md) | Artists and effect authors |
+| [Boot](Runtime/Boot/README.md) | Developers coordinating startup/native ads |
+| [Editor](Editor/README.md) | Developers configuring settings/custom builds |
+| [Tests](Tests/README.md) | Testers running batch mode and interpreting its limits |
 
-## Lịch sử thay đổi
+## Change log
 
-Người nâng cấp đọc [CHANGELOG.md](CHANGELOG.md).
+Developers upgrading the package read [CHANGELOG.md](CHANGELOG.md).
 
-## Profile khởi động
+## Startup profiles
 
-Dev cấu hình bật/tắt, chặn/nền, predecessor, weight, text, action lỗi và ngưỡng chậm trong **Project Settings > RiseOn > Bootstrapper**, theo từng profile. Pack chỉ khai `CreateDefaults()` và dependency bắt buộc; settings nghiệp vụ vẫn thuộc pack này.
+Developers configure enabled/disabled, blocking/background, predecessors, weight, text, error action, and slow thresholds per profile in **Project Settings > RiseOn > Bootstrapper**. The package declares `CreateDefaults()` and required dependencies; business settings remain in this package.
 
-Auto mặc định kích hoạt boot một lần từ scene đầu tiên (scene chưa gán dùng Default). Dev muốn kích hoạt chủ động tắt Auto và gọi `BootSdk.Start(BootProfiles.Gameplay)` sau khi Apply profile keys; hàm trả ngay cùng `BootRun` khi gọi lại cùng profile. Dev `await BootSdk.Completed` để chờ bước chặn hoặc gọi `WhenReady()` trên BootStep tương ứng của pack để đọc kết quả bước. Chờ trước kích hoạt hoặc bước bị tắt báo lỗi rõ; profile khác sau kích hoạt bị từ chối. Dev đọc Snapshot/Report để xem cả bước nền.
+Auto starts boot once from the first scene by default (unassigned scenes use Default). To start explicitly, disable Auto and call `BootSdk.Start(BootProfiles.Gameplay)` after applying profile keys; repeated calls with the same profile immediately return the same `BootRun`. Await `BootSdk.Completed` for blocking steps, or call `WhenReady()` on the package's BootStep to inspect its result. Waiting before startup or on a disabled step reports an explicit error; a different profile is rejected after startup. Snapshot/Report also show background steps.
 
-## Giấy phép
+## License
 
 [MIT](LICENSE.md), RiseOn Game Studio.

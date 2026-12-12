@@ -49,6 +49,8 @@ namespace RiseOn.Scene {
         [ContextMenu("Setup Editor")]
         public virtual void SetupEditor() { group = GetComponent<CanvasGroup>(); image = GetComponent<Image>(); image.color = color; image.raycastTarget = false; }
         public override void Initialize(SceneContext context) {
+            if (preset is ScenePreset.Crossfade && SystemInfo.graphicsDeviceType is UnityEngine.Rendering.GraphicsDeviceType.Null)
+                throw new InvalidOperationException("Crossfade requires a graphics device to capture the source scene.");
             SetupEditor();
             if (!float.IsFinite(exitSeconds) || !float.IsFinite(enterSeconds) || exitSeconds < 0 || enterSeconds < 0) throw new InvalidOperationException("Transition durations must be finite and nonnegative.");
             if (preset is not ScenePreset.Crossfade && color.a is not 1) throw new InvalidOperationException("A Cover preset requires an opaque color to seal the viewport.");
