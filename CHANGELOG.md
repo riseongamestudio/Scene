@@ -2,6 +2,12 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.
 
+## [4.0.1] - 2026-12-18
+
+### Fixed
+
+- Removed the obsolete `com.unity.ugui` package dependency. Unity 6000.7 provides the UI module in the Editor; the package no longer requests the unavailable `2.7.0` registry entry.
+
 ## [4.0.0] - 2026-12-18
 
 - **Breaking:** Unity 6000.7.0f1 is now the minimum supported Editor version.
