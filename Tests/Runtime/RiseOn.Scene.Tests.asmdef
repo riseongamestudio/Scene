@@ -4,8 +4,8 @@
   "references": [
     "RiseOn.Scene.Core",
     "RiseOn.Scene",
-    "RiseOn.Bootstrapper",
-    "RiseOn.Bootstrapper.Testing",
+    "RiseOn.Bootstrap",
+    "RiseOn.Bootstrap.Testing",
     "UnityEngine.UI"
   ],
   "includePlatforms": [],

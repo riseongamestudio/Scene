@@ -1,13 +1,13 @@
 ﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
-using RiseOn.Transitions;
+using RiseOn.Transition;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace RiseOn.Scene {
     public class TransitionSceneEffect : SceneTransition {
-        [SerializeField] protected Transition shown = new();
+        [SerializeField] protected global::RiseOn.Transition.Transition shown = new();
         [SerializeField] protected Graphic cover;
         [SerializeField] protected float exitSeconds = .15f;
         [SerializeField] protected float enterSeconds = .2f;
@@ -29,7 +29,7 @@ namespace RiseOn.Scene {
         internal void Preview(float value) { shown.Apply(value); progress = value; }
         internal void ConfigureEditor(Graphic graphic, CanvasGroup group) {
             cover = graphic;
-            shown = new Transition();
+            shown = new global::RiseOn.Transition.Transition();
             shown.Add(group).Add(value => value.alpha, new MultiplicationModifier<CanvasGroup, float>(new ConstantSource<float>(0)));
         }
     }

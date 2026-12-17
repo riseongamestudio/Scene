@@ -1,7 +1,7 @@
 ﻿using System;
-using RiseOn.Bootstrapper;
-using RiseOn.Bootstrapper.Editor;
-using RiseOn.Utils.Editor;
+using RiseOn.Bootstrap;
+using RiseOn.Bootstrap.Editor;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -20,7 +20,7 @@ namespace RiseOn.Scene.Editor {
                     if (!AssetDatabase.Contains(settings)) SceneSettingsProvider.SaveSettings(settings, SceneBootSettings.ResourcePath);
                     DeferredSave.Request(settings);
                 }
-                EditorGUILayout.HelpBox("Prepare Unity assets for intervening steps before Load closes the native activation gate. Activate requires Load and every enabled blocking startup step. Configure Enabled and Background on Bootstrapper; a blocking step after Activate is a dependency cycle. An Ads launch step may run between them and must await actual dismissal.", MessageType.Info);
+                EditorGUILayout.HelpBox("Prepare Unity assets for intervening steps before Load closes the native activation gate. Activate requires Load and every enabled blocking startup step. Configure Enabled and Background on Bootstrap; a blocking step after Activate is a dependency cycle. An Ads launch step may run between them and must await actual dismissal.", MessageType.Info);
             }
         }
     }

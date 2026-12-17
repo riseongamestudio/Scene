@@ -1,5 +1,5 @@
 ﻿using System;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,7 +19,7 @@ namespace RiseOn.Scene.Editor {
                 try { Create(prefab); }
                 catch (Exception exception) { error = exception.Message; }
             }
-            ChoiceFieldUtils.Value(new GUIContent("Aspect"), new (string, float)[] { ("9:16", 9f / 16), ("16:9", 16f / 9), ("1:1", 1) }, aspect, picked => aspect = picked);
+            ChoiceFieldUtility.Value(new GUIContent("Aspect"), new (string, float)[] { ("9:16", 9f / 16), ("16:9", 16f / 9), ("1:1", 1) }, aspect, picked => aspect = picked);
             if (error != null) { EditorGUILayout.HelpBox(error, MessageType.Info); return; }
             using (new EditorGUILayout.HorizontalScope()) {
                 if (GUILayout.Button("Exit → hold")) { direction = 1; tick = EditorApplication.timeSinceStartup; }
@@ -35,7 +35,7 @@ namespace RiseOn.Scene.Editor {
                 renderer.camera.orthographicSize = 960; renderer.camera.aspect = aspect;
                 renderer.BeginPreview(rect, GUIStyle.none); renderer.Render(); GUI.DrawTexture(rect, renderer.EndPreview(), ScaleMode.StretchToFill);
             }
-            if (direction is not 0) RepaintUtils.Request();
+            if (direction is not 0) RepaintUtility.Request();
         }
         private void Create(SceneTransition prefab) {
             if (prefab != null && prefab is not (PresetSceneEffect or TransitionSceneEffect)) throw new NotSupportedException("Binding-based effects are previewed in their authored source/destination scenes in Play mode.");

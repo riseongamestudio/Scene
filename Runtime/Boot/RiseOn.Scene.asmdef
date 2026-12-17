@@ -3,7 +3,7 @@
   "rootNamespace": "RiseOn.Scene",
   "references": [
     "RiseOn.Scene.Core",
-    "RiseOn.Bootstrapper"
+    "RiseOn.Bootstrap"
   ],
   "includePlatforms": [],
   "defineConstraints": [
