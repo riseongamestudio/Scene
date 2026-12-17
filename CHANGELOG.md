@@ -2,7 +2,15 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.
 
-## [Unreleased]
+## [4.0.0] - 2026-12-18
+
+- **Breaking:** Unity 6000.7.0f1 is now the minimum supported Editor version.
+- **Breaking:** Scene now requires Core 8.0.0, Transition 2.0.0 and Bootstrap 6.0.1. No compatibility aliases are provided.
+
+### Changed
+
+- Migration for `com.riseon.scene@4.0.0`: the package ID remains `com.riseon.scene`. Use namespace `RiseOn.Scene` and `SceneSdk`. Update assembly references and singular RiseOn settings/resource paths together. No compatibility aliases are provided.
+
 
 ## [3.0.1] - 2026-12-12
 

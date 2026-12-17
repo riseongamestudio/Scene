@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
-using RiseOn.Transitions;
+using RiseOn.Transition;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -26,7 +26,7 @@ namespace RiseOn.Scene {
         private RawImage snapshot;
         private RenderTexture capture;
         private Material material;
-        private Transition slide;
+        private global::RiseOn.Transition.Transition slide;
         private float coverage;
         public override SceneTransitionKind Kind => SceneTransitionKind.Cover;
         public override bool SupportsUnloadFirst => true;
@@ -62,11 +62,11 @@ namespace RiseOn.Scene {
                 var visual = new GameObject("Source snapshot", typeof(RectTransform), typeof(RawImage)); visual.transform.SetParent(transform, false); SceneHost.Fill((RectTransform)visual.transform);
                 snapshot = visual.GetComponent<RawImage>(); snapshot.raycastTarget = false; snapshot.color = Color.clear;
             } else if (preset is ScenePreset.Slide) {
-                slide = new Transition();
+                slide = new global::RiseOn.Transition.Transition();
                 var rect = (RectTransform)transform;
                 var side = Mathf.Abs(direction.x) >= Mathf.Abs(direction.y)
-                    ? direction.x >= 0 ? RiseOn.Utils.Direction.Right : RiseOn.Utils.Direction.Left
-                    : direction.y >= 0 ? RiseOn.Utils.Direction.Up : RiseOn.Utils.Direction.Down;
+                    ? direction.x >= 0 ? RiseOn.Core.Direction.Right : RiseOn.Core.Direction.Left
+                    : direction.y >= 0 ? RiseOn.Core.Direction.Up : RiseOn.Core.Direction.Down;
                 slide.Add(rect).Add(value => value.anchoredPosition, new AdditionModifier<RectTransform, Vector2>(new OffsetSource(side)));
                 slide.Link(this); slide.Apply(0);
             } else if (preset is ScenePreset.Wipe or ScenePreset.Iris or ScenePreset.Dissolve) {

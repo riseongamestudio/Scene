@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
-using RiseOn.Bootstrapper.Testing;
+using RiseOn.Bootstrap.Testing;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -70,7 +70,8 @@ namespace RiseOn.Scene.Tests {
                 });
                 var result = await SceneSdk.Load(target, Options);
                 Assert.That(result.Outcome, Is.EqualTo(SceneOutcome.Succeeded)); Assert.That(result.Handle, Is.EqualTo(SceneSdk.Current)); Assert.That(previous.IsLoaded, Is.False);
-                Assert.That((int)SceneManager.GetActiveScene().handle, Is.EqualTo(result.Handle.Value)); Assert.That(events, Is.EqualTo(new[] { "Started", "Prepare", "Covered", "Unloaded", "Ended" }));
+                Assert.That(SceneManager.GetActiveScene().handle.GetRawData(), Is.EqualTo(result.Handle.Value));
+                Assert.That(events, Is.EqualTo(new[] { "Started", "Prepare", "Covered", "Unloaded", "Ended" }));
             }
         }
         [UnityTest] public IEnumerator BusyIsImmediateAndDoesNotMutateSnapshot() { return Run(Test());
@@ -340,17 +341,17 @@ namespace RiseOn.Scene.Tests {
                 var result = await ended.Task; Assert.That(result.Outcome, Is.EqualTo(SceneOutcome.Canceled)); Assert.That(SceneSdk.IsTransitioning, Is.False); Assert.That(SceneManager.GetSceneByPath("Assets/SceneTests/Target.unity").isLoaded, Is.False);
             }
         }
-        private static RiseOn.Bootstrapper.BootStepSettings Schedule(RiseOn.Bootstrapper.BootStep step) {
+        private static RiseOn.Bootstrap.BootStepSettings Schedule(RiseOn.Bootstrap.BootStep step) {
             var settings = step.CreateDefaults(); settings.Enabled = true; return settings;
         }
         internal enum PendingStage { Decision }
-        internal sealed class PendingStartup : RiseOn.Bootstrapper.BootStep {
-            internal readonly TaskCompletionSource<RiseOn.Bootstrapper.BootResult> decision = new();
-            private readonly RiseOn.Bootstrapper.BootStepSettings settings = new();
+        internal sealed class PendingStartup : RiseOn.Bootstrap.BootStep {
+            internal readonly TaskCompletionSource<RiseOn.Bootstrap.BootResult> decision = new();
+            private readonly RiseOn.Bootstrap.BootStepSettings settings = new();
             internal PendingStartup() { settings.Stages.Add(new("Decision", "Waiting for decision")); }
-            public override RiseOn.Bootstrapper.BootStepSettings CreateDefaults() { return settings; }
-            public override void Declare(RiseOn.Bootstrapper.BootDeclaration declaration) { declaration.Stages<PendingStage>(); }
-            public override Task<RiseOn.Bootstrapper.BootResult> ExecuteAsync(RiseOn.Bootstrapper.BootContext context, CancellationToken token) {
+            public override RiseOn.Bootstrap.BootStepSettings CreateDefaults() { return settings; }
+            public override void Declare(RiseOn.Bootstrap.BootDeclaration declaration) { declaration.Stages<PendingStage>(); }
+            public override Task<RiseOn.Bootstrap.BootResult> ExecuteAsync(RiseOn.Bootstrap.BootContext context, CancellationToken token) {
                 context.Begin(PendingStage.Decision); return decision.Task;
             }
         }
@@ -368,11 +369,11 @@ namespace RiseOn.Scene.Tests {
                 Assert.That(SceneSdk.Current.Id, Is.EqualTo(source));
                 Assert.That(SceneSdk.Boot.Activate.WhenReady().IsCompleted, Is.False);
                 Assert.That(harness.Completed.IsCompleted, Is.False);
-                pending.decision.SetResult(RiseOn.Bootstrapper.BootResult.Succeeded());
+                pending.decision.SetResult(RiseOn.Bootstrap.BootResult.Succeeded());
                 deadline = Time.realtimeSinceStartup + 10;
                 while (!harness.Completed.IsCompleted && Time.realtimeSinceStartup < deadline) { harness.Tick(); await Awaitable.NextFrameAsync(); }
                 Assert.That(harness.Completed.IsCompleted, Is.True);
-                Assert.That(SceneSdk.Boot.Activate.WhenReady().Result.Outcome, Is.EqualTo(RiseOn.Bootstrapper.BootOutcome.Succeeded));
+                Assert.That(SceneSdk.Boot.Activate.WhenReady().Result.Outcome, Is.EqualTo(RiseOn.Bootstrap.BootOutcome.Succeeded));
                 Assert.That(SceneSdk.Current.Id, Is.EqualTo(target)); Assert.That(SceneSdk.IsTransitioning, Is.False);
 
 

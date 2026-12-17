@@ -5,12 +5,12 @@
     "RiseOn.Scene.Core",
     "RiseOn.Scene",
     "RiseOn.Scene.Editor",
-    "RiseOn.Utils.Editor",
-    "RiseOn.Bootstrapper",
-    "RiseOn.Bootstrapper.CommonSteps",
-    "RiseOn.Bootstrapper.Testing",
-    "RiseOn.Bootstrapper.Testing.Editor",
-    "RiseOn.Bootstrapper.Editor",
+    "RiseOn.Core.Editor",
+    "RiseOn.Bootstrap",
+    "RiseOn.Bootstrap.CommonSteps",
+    "RiseOn.Bootstrap.Testing",
+    "RiseOn.Bootstrap.Testing.Editor",
+    "RiseOn.Bootstrap.Editor",
     "UnityEngine.UI"
   ],
   "includePlatforms": [

@@ -86,6 +86,48 @@ namespace RiseOn.Scene.Editor.Tests {
             second.overrideGlobalScenes = false; BuildProfile.SetActiveBuildProfile(first);
             AssertScenes(SceneBuild.ReadScenes(second), global);
         }
+        [Test] public void DirectProfileSelectionKeepsEachOwnerAndDiscardCheckpoint() {
+            var provider = new SceneSettingsProvider(); provider.OnActivate("", null);
+            provider.SelectProfile(first);
+            Assert.That(BuildProfile.GetActiveBuildProfile(), Is.SameAs(first));
+            AssertScenes(SceneBuild.Effective, own);
+            provider.SetScenes(own.Take(1).ToArray());
+            provider.SelectProfile(second);
+            provider.SetOverride(false);
+            AssertScenes(SceneBuild.Effective, global);
+            provider.SelectProfile(null);
+            Assert.That(BuildProfile.GetActiveBuildProfile(), Is.Null);
+            AssertScenes(SceneBuild.Effective, global);
+            AssertDiscard(provider);
+            Assert.That(second.overrideGlobalScenes, Is.True);
+        }
+        [Test] public void PickerAndDropInsertionPreservesOrderFlagsAndUndoWithoutDuplicates() {
+            var provider = new SceneSettingsProvider(); provider.OnActivate("", null);
+            provider.SetScenes(global.Take(2).ToArray());
+            Undo.FlushUndoRecordObjects(); Undo.IncrementCurrentGroup();
+            var added = AssetDatabase.LoadAssetAtPath<SceneAsset>(global[2].path);
+            var last = AssetDatabase.LoadAssetAtPath<SceneAsset>(global[3].path);
+            var listed = AssetDatabase.LoadAssetAtPath<SceneAsset>(global[0].path);
+            Assert.That(provider.CanInsertScene(added), Is.True);
+            Assert.That(provider.CanInsertScene(listed), Is.False);
+            Assert.That(provider.CanInsertScene(first), Is.False);
+            Assert.That(provider.InsertSceneAssets(1, new UnityEngine.Object[] { added, listed, null, added, first, last }), Is.True);
+            Undo.FlushUndoRecordObjects();
+            AssertScenes(SceneBuild.Effective, new[] { global[0], new EditorBuildSettingsScene(global[2].path, true), new EditorBuildSettingsScene(global[3].path, true), global[1] });
+            Assert.That(provider.InsertSceneAssets(0, new UnityEngine.Object[] { added, listed, null }), Is.False);
+            Undo.PerformUndo();
+            AssertScenes(SceneBuild.Effective, global.Take(2).ToArray());
+            AssertDiscard(provider);
+        }
+        [Test] public void EmptyListAcceptsInsertionWithoutTouchingCatalogAndClampsTheDropIndex() {
+            var provider = new SceneSettingsProvider(); provider.OnActivate("", null);
+            provider.SetScenes(Array.Empty<EditorBuildSettingsScene>());
+            Assert.That(provider.InsertSceneAssets(100, new[] { AssetDatabase.LoadAssetAtPath<SceneAsset>(global[1].path) }), Is.True);
+            AssertScenes(SceneBuild.Effective, new[] { new EditorBuildSettingsScene(global[1].path, true) });
+            Assert.That(File.ReadAllBytes(SceneBuild.CodePath), Is.EqualTo(catalog));
+            Assert.That(provider.HasPendingBuildList, Is.True);
+            AssertDiscard(provider);
+        }
         [Test] public void DiscardRemainsOneUndoForTheProfileListAndOverrideMode() {
             BuildProfile.SetActiveBuildProfile(first);
             var provider = new SceneSettingsProvider(); provider.OnActivate("", null);

@@ -3,8 +3,8 @@
   "rootNamespace": "RiseOn.Scene.Core",
   "references": [
     "UnityEngine.UI",
-    "RiseOn.Transitions",
-    "RiseOn.Utils",
+    "RiseOn.Transition",
+    "RiseOn.Core",
     "LitMotion"
   ],
   "includePlatforms": [],

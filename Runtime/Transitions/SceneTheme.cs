@@ -37,7 +37,7 @@ namespace RiseOn.Scene {
                     if (error is not 0) throw new Win32Exception(error);
                     return light is 0;
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(platform), platform, "Scene default status cannot read appearance on this platform. Assign a custom Status View Prefab.");
+                    throw new ArgumentOutOfRangeException(nameof(platform), platform, "Scene default status cannot read appearance on this platform. Assign a custom Status View Custom.");
             }
         }
     }

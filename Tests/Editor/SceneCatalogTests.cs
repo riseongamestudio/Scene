@@ -68,14 +68,15 @@ namespace RiseOn.Scene.Editor.Tests {
             }
             static void Compile(string caller) {
                 var data = EditorApplication.applicationContentsPath;
+                var scripting = RiseOn.Core.Editor.UnityScriptingTools.Resolve();
                 var folder = Path.GetFullPath("Library/RiseOn/Scene/CompileProbe");
                 Directory.CreateDirectory(folder);
                 var references = Directory.GetFiles(Path.Combine(data, "NetStandard/ref/2.1.0"), "*.dll")
-                    .Concat(new[] { typeof(SceneId).Assembly.Location, typeof(UnityEngine.Object).Assembly.Location });
+                    .Concat(new[] { typeof(SceneId).Assembly.Location, typeof(UnityEngine.Object).Assembly.Location, typeof(UnityEngine.RuntimeInitializeOnLoadMethodAttribute).Assembly.Location, typeof(UnityEngine.RuntimeInitializeLoadType).Assembly.Location });
                 var response = Path.Combine(folder, "compile.rsp");
                 File.WriteAllLines(response, new[] { "-nologo", "-nostdlib", "-target:library", "-out:\"" + Path.Combine(folder, "Caller.dll") + "\"", "\"" + Path.GetFullPath(caller) + "\"", "\"" + Path.GetFullPath(SceneBuild.CodePath) + "\"" }
                     .Concat(references.Select(path => "-reference:\"" + path + "\"")));
-                using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(data, "NetCoreRuntime/dotnet.exe"), "exec \"" + Path.Combine(data, "DotNetSdkRoslyn/csc.dll") + "\" @\"" + response + "\"") {
+                using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(scripting.Dotnet, "exec \"" + Path.Combine(scripting.Compiler, "csc.dll") + "\" @\"" + response + "\"") {
                     UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true
                 });
                 var output = process.StandardOutput.ReadToEndAsync();

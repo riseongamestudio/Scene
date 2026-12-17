@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Linq;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
@@ -14,7 +14,7 @@ namespace RiseOn.Scene.Editor {
             if (missing) choices.Add(("Missing / disabled: " + value.Guid, value));
             var previous = GUI.color; if (missing) GUI.color = new Color(1, .4f, .4f);
             var field = EditorGUI.PrefixLabel(rect, label);
-            ChoiceFieldUtils.Value(field, choices, value, set);
+            ChoiceFieldUtility.Value(field, choices, value, set);
             GUI.color = previous;
             if (field.Contains(Event.current.mousePosition) && Event.current.type is EventType.DragUpdated or EventType.DragPerform && DragAndDrop.objectReferences.Length is 1 && DragAndDrop.objectReferences[0] is SceneAsset sceneAsset) {
                 var path = AssetDatabase.GetAssetPath(sceneAsset);

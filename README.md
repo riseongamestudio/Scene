@@ -21,18 +21,18 @@ Scene operations complete in batch mode, with graphics or `-nographics`; effects
 
 | Dependency | Version | Installation | Purpose |
 |---|---|---|---|
-| Unity | 6000.3 | Unity Hub | Build Profile, additive scene API, and frame barrier |
+| Unity | 6000.7.0f1 | Unity Hub | Build Profile, additive scene API, and frame barrier |
 | Odin Inspector | Licensed SDK | Install manually from the Asset Store | Required by every RiseOn assembly; only Requirements diagnostics compile without it |
-| `com.riseon.utils` | 6.0.0 | Automatic, `package.json`, RiseOn registry | Settings controls, Undo, deferred save, and CodeRename |
-| `com.riseon.transitions` | 1.0.0 | Automatic, `package.json`, RiseOn registry | Graph authoring, rest pose, mixer, and Slide Offset |
-| `com.riseon.bootstrapper` | 4.0.0 | Automatic, `package.json`, RiseOn registry | Assembly facade and two Boot steps |
+| `com.riseon.core` | 8.0.0 | Automatic, `package.json`, RiseOn registry | Settings controls, Undo, deferred save, and CodeRename |
+| `com.riseon.transition` | 2.0.0 | Automatic, `package.json`, RiseOn registry | Graph authoring, rest pose, mixer, and Slide Offset |
+| `com.riseon.bootstrap` | 6.0.1 | Automatic, `package.json`, RiseOn registry | Assembly facade and two Boot steps |
 | `com.annulusgames.lit-motion` | 2.0.2 | Automatic, `package.json`, OpenUPM | Unscaled scalar clock, paused while the app is in the background |
-| `com.unity.ugui` | 2.0.0 | Automatic, `package.json`, Unity Registry | Canvas, Graphic, and indicator |
+| `com.unity.ugui` | 2.7.0 | Automatic, `package.json`, Unity Registry | Canvas, Graphic, and indicator |
 | `com.unity.modules.screencapture` | 1.0.0 | Unity module, `package.json` | One GPU snapshot for Crossfade |
 | `com.unity.modules.androidjni` | 1.0.0 | Unity module, `package.json` | Read the Android theme |
 | `com.unity.modules.imgui` | 1.0.0 | Unity module, `package.json` | Project Settings |
 
-Automatic installation means Package Manager resolves dependency versions from the project's registries, including when installing by Git URL. Developers install Bootstrapper 4.0.0 or newer from the RiseOn registry; developers working on dependencies together can explicitly use file: references in a test project's manifest.
+Automatic installation means Package Manager resolves dependency versions from the project's registries, including when installing by Git URL. Developers install Bootstrap 6.0.1 or newer from the RiseOn registry; developers working on dependencies together can explicitly use file: references in a test project's manifest.
 
 ## Installation
 
@@ -45,12 +45,12 @@ Developers add these registries and dependency to `Packages/manifest.json`:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.annulusgames", "com.cysharp"] }
   ],
-  "dependencies": { "com.riseon.scene": "3.0.1" }
+  "dependencies": { "com.riseon.scene": "4.0.0" }
 }
 ```
 <!-- /riseon:self-install -->
 
-Install from the registry using the configuration above. Git URL: `https://github.com/riseongamestudio/Scene.git`; local: `"com.riseon.scene": "file:D:/Unity/Projects/Scene"`. Git installations still resolve versioned dependencies from the registry; indirect RiseOn dependencies include Serializables and Utils.LitMotion. Release maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Scene/blob/main/CONTRIBUTING.md).
+Install from the registry using the configuration above. Git URL: `https://github.com/riseongamestudio/Scene.git`; local: `"com.riseon.scene": "file:D:/Unity/Projects/Scene"`. Git installations still resolve versioned dependencies from the registry; indirect RiseOn dependencies include Serialization and Core.LitMotion. Release maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Scene/blob/main/CONTRIBUTING.md).
 
 ## Overview
 
@@ -81,9 +81,9 @@ SceneResult shared = await SceneSdk.LoadAdditive(Scenes.SharedWorld);
 await SceneSdk.Unload(shared.Handle);
 ```
 
-3. Select Effect View Prefab/Status View Prefab and Cover order in Project Settings > RiseOn > Scene (default 15000, recommended cover range 10000–19999; editable within Canvas limits). Drawing-only views use uGUI; default status follows Android/iOS/Windows/Editor appearance, while custom prefabs own their art. Scene creates no EventSystem; the pointer blocker needs the game's EventSystem/module, and the game gates raw input. Default Fade works immediately. Click Create Scene settings to save `Assets/RiseOn/Scene/Resources/RiseOnSceneSettings.asset`. Click Create Scene Boot settings under the Scene owner on the Bootstrapper page to save `RiseOnSceneBootSettings.asset` in the same Resources folder. Choose a [preset](Runtime/Transitions/Assets/Presets); **Create effect presets** creates editable project copies in `Assets/RiseOn/Scene/Presets`. Priority is request → directed pair → target → default; pure Unload uses source → default.
+3. Select Effect View Prefab/Status View Prefab and Cover order in Project Settings > RiseOn > Scene (default 15000, recommended cover range 10000–19999; editable within Canvas limits). Drawing-only views use uGUI; default status follows Android/iOS/Windows/Editor appearance, while custom prefabs own their art. Scene creates no EventSystem; the pointer blocker needs the game's EventSystem/module, and the game gates raw input. Default Fade works immediately. Click Create Scene settings to save `Assets/RiseOn/Scene/Resources/RiseOnSceneSettings.asset`. Click Create Scene Boot settings under the Scene owner on the Bootstrap page to save `RiseOnSceneBootSettings.asset` in the same Resources folder. Choose a [preset](Runtime/Transitions/Assets/Presets); **Create effect presets** creates editable project copies in `Assets/RiseOn/Scene/Presets`. Priority is request → directed pair → target → default; pure Unload uses source → default.
 4. Artists and effect authors read [authoring](Runtime/Transitions/README.md), duplicate a prefab, or import [Custom Effects](Samples~/CustomEffects/README.md) in Package Manager.
-5. Enable the single pair `RiseOn.Scene.SceneSdk.Boot.Load` / `.Activate` in Bootstrapper and assign LoadingSceneBinding and BootLoadingExit. Scene owns the scene API, loading, and destination; Bootstrapper only coordinates steps and has no separate scene facade/step pair. Home loads under the loading scene, which leaves after readiness. See [Boot](Runtime/Boot/README.md).
+5. Enable the single pair `RiseOn.Scene.SceneSdk.Boot.Load` / `.Activate` in Bootstrap and assign LoadingSceneBinding and BootLoadingExit. Scene owns the scene API, loading, and destination; Bootstrap only coordinates steps and has no separate scene facade/step pair. Home loads under the loading scene, which leaves after readiness. See [Boot](Runtime/Boot/README.md).
 
 The game authors Continuous targets so they are not initially visible and manages cameras/listeners/EventSystems and asynchronous readiness. Scene does not hide roots or wait for asynchronous Start. In rendered sessions the engine barrier uses next-frame plus end-of-frame; batch mode uses two next-frame waits. Batch tests do not prove GPU/display behavior or absence of flashes.
 
@@ -94,7 +94,7 @@ The game authors Continuous targets so they are not initially visible and manage
 | [Identity](Runtime/Identity/README.md) | Developers using SceneId and generated Scenes |
 | [Operations](Runtime/Operations/README.md) | Developers handling results, cancellation, and lifetime |
 | [Hooks](Runtime/Hooks/README.md) | Authors of app-lifetime packages |
-| [Transitions](Runtime/Transitions/README.md) | Artists and effect authors |
+| [Transition](Runtime/Transitions/README.md) | Artists and effect authors |
 | [Boot](Runtime/Boot/README.md) | Developers coordinating startup/native ads |
 | [Editor](Editor/README.md) | Developers configuring settings/custom builds |
 | [Tests](Tests/README.md) | Testers running batch mode and interpreting its limits |
@@ -105,9 +105,9 @@ Developers upgrading the package read [CHANGELOG.md](CHANGELOG.md).
 
 ## Startup profiles
 
-Developers configure enabled/disabled, blocking/background, predecessors, weight, text, error action, and slow thresholds per profile in **Project Settings > RiseOn > Bootstrapper**. The package declares `CreateDefaults()` and required dependencies; business settings remain in this package.
+Developers configure enabled/disabled, blocking/background, predecessors, weight, text, error action, and slow thresholds per profile in **Project Settings > RiseOn > Bootstrap**. The package declares `CreateDefaults()` and required dependencies; business settings remain in this package.
 
-Auto starts boot once from the first scene by default (unassigned scenes use Default). To start explicitly, disable Auto and call `BootSdk.Start(BootProfiles.Gameplay)` after applying profile keys; repeated calls with the same profile immediately return the same `BootRun`. Await `BootSdk.Completed` for blocking steps, or call `WhenReady()` on the package's BootStep to inspect its result. Waiting before startup or on a disabled step reports an explicit error; a different profile is rejected after startup. Snapshot/Report also show background steps.
+Auto starts boot once from the first scene by default (unassigned scenes use Default). To start explicitly, disable Auto and call `BootstrapSdk.Start(BootProfiles.Gameplay)` after applying profile keys; repeated calls with the same profile immediately return the same `BootRun`. Await `BootstrapSdk.Completed` for blocking steps, or call `WhenReady()` on the package's BootStep to inspect its result. Waiting before startup or on a disabled step reports an explicit error; a different profile is rejected after startup. Snapshot/Report also show background steps.
 
 ## License
 
