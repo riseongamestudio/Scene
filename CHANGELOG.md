@@ -2,6 +2,12 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.
 
+## [4.0.2] - 2026-12-18
+
+### Fixed
+
+- Use Transition 2.0.1, whose Unity 6000.7 dependency closure no longer requests the unavailable `com.unity.ugui` 2.7.0 package.
+
 ## [4.0.1] - 2026-12-18
 
 ### Fixed
