@@ -25,7 +25,7 @@ Scene operations complete in batch mode, with graphics or `-nographics`; effects
 | Odin Inspector | Licensed SDK | Install manually from the Asset Store | Required by every RiseOn assembly; only Requirements diagnostics compile without it |
 | `com.riseon.core` | 8.0.0 | Automatic, `package.json`, RiseOn registry | Settings controls, Undo, deferred save, and CodeRename |
 | `com.riseon.transition` | 2.0.1 | Automatic, `package.json`, RiseOn registry | Graph authoring, rest pose, mixer, and Slide Offset |
-| `com.riseon.bootstrap` | 6.0.1 | Automatic, `package.json`, RiseOn registry | Assembly facade and two Boot steps |
+| `com.riseon.bootstrap` | 6.0.2 | Automatic, `package.json`, RiseOn registry | Assembly facade and two Boot steps |
 | `com.annulusgames.lit-motion` | 2.0.2 | Automatic, `package.json`, OpenUPM | Unscaled scalar clock, paused while the app is in the background |
 | `com.unity.modules.screencapture` | 1.0.0 | Unity module, `package.json` | One GPU snapshot for Crossfade |
 | `com.unity.modules.androidjni` | 1.0.0 | Unity module, `package.json` | Read the Android theme |
@@ -44,7 +44,7 @@ Developers add these registries and dependency to `Packages/manifest.json`:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.annulusgames", "com.cysharp"] }
   ],
-  "dependencies": { "com.riseon.scene": "4.0.2" }
+  "dependencies": { "com.riseon.scene": "4.0.3" }
 }
 ```
 <!-- /riseon:self-install -->
