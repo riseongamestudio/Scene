@@ -125,7 +125,7 @@ namespace RiseOn.Scene.Editor.Tests {
             var root = new GameObject("Review indicator", typeof(SceneIndicator));
             try {
                 Assert.That(root.transform, Is.InstanceOf<RectTransform>());
-                PrefabUtility.SaveAsPrefabAsset(root, path);
+                UnityEditor.PrefabUtility.SaveAsPrefabAsset(root, path);
                 settings.indicator = AssetDatabase.LoadAssetAtPath<SceneIndicator>(path);
                 Assert.That(SceneValidator.Issues().Any(issue => issue.Owner == settings && issue.Field is "indicator"), Is.False);
                 var yaml = File.ReadAllText(path).Replace("!u!224", "!u!4").Replace("RectTransform:", "Transform:");

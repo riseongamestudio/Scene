@@ -14,6 +14,6 @@ Package/app authors reset state/subscriptions at SubsystemRegistration, call Sce
 
 Prepare runs sequentially in registration order and subscriber order within each multicast delegate; fractions are averaged, with unfinished work at 0. Finish asset work before the native activation gate to avoid blocking the queue on itself. Do not await another Scene request inside a hook. Reporters live only for their delegate invocation.
 
-Notifications invoke every subscriber and aggregate exceptions. Started/Covered failures prevent destructive work; SourceUnloaded failures still record that the source is gone and continue settling. Ended invokes all owners for cleanup. Async void is not a gate.
+Notification invoke every subscriber and aggregate exceptions. Started/Covered failures prevent destructive work; SourceUnloaded failures still record that the source is gone and continue settling. Ended invokes all owners for cleanup. Async void is not a gate.
 
 Reload uses the same source/target GUID: acquire by operation ID/exact handle, never release blindly by GUID. Continuous emits no Covered; the game/effect author removes source panels through bindings/APIs before handoff.

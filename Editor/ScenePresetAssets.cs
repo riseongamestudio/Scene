@@ -1,6 +1,6 @@
 ﻿using System;
 using System.IO;
-using RiseOn.Transitions;
+using RiseOn.Transition;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,7 +23,7 @@ namespace RiseOn.Scene.Editor {
                     data.FindProperty("maskShader").objectReferenceValue = shader;
                     if (preset is ScenePreset.Dissolve) data.FindProperty("mask").objectReferenceValue = noise;
                     if (preset is ScenePreset.Wipe or ScenePreset.Iris or ScenePreset.Slide) { data.FindProperty("exitSeconds").floatValue = .2f; data.FindProperty("enterSeconds").floatValue = .25f; }
-                    data.ApplyModifiedPropertiesWithoutUndo(); effect.SetupEditor(); PrefabUtility.SaveAsPrefabAsset(root, path);
+                    data.ApplyModifiedPropertiesWithoutUndo(); effect.SetupEditor(); UnityEditor.PrefabUtility.SaveAsPrefabAsset(root, path);
                 } finally { UnityEngine.Object.DestroyImmediate(root); }
             }
             var authored = new GameObject("Authored cover", typeof(RectTransform), typeof(CanvasGroup), typeof(Image), typeof(TransitionSceneEffect));
@@ -31,10 +31,10 @@ namespace RiseOn.Scene.Editor {
                 SceneHost.Fill((RectTransform)authored.transform); var group = authored.GetComponent<CanvasGroup>();
                 authored.GetComponent<Image>().color = Color.black;
                 var effect = authored.GetComponent<TransitionSceneEffect>(); effect.ConfigureEditor(authored.GetComponent<Image>(), group);
-                PrefabUtility.SaveAsPrefabAsset(authored, folder + "/AuthoredCover.prefab");
+                UnityEditor.PrefabUtility.SaveAsPrefabAsset(authored, folder + "/AuthoredCover.prefab");
             } finally { UnityEngine.Object.DestroyImmediate(authored); }
             var boot = new GameObject("Boot loading exit", typeof(RectTransform), typeof(BootLoadingExit));
-            try { SceneHost.Fill((RectTransform)boot.transform); PrefabUtility.SaveAsPrefabAsset(boot, folder + "/BootLoadingExit.prefab"); }
+            try { SceneHost.Fill((RectTransform)boot.transform); UnityEditor.PrefabUtility.SaveAsPrefabAsset(boot, folder + "/BootLoadingExit.prefab"); }
             finally { UnityEngine.Object.DestroyImmediate(boot); }
             AssetDatabase.Refresh();
         }

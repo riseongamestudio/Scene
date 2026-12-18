@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using RiseOn.Utils.Editor;
-using RiseOn.Utils.Editor.SearchWindow;
+using RiseOn.Core.Editor;
+using RiseOn.Core.Editor.SearchWindow;
 using Sirenix.OdinInspector;
 using UnityEditor;
 using UnityEditor.Build.Profile;
@@ -10,14 +10,16 @@ using UnityEngine;
 
 namespace RiseOn.Scene.Editor {
     internal sealed class SceneSettingsProvider : SettingsProvider {
-        private Vector2 scroll;
+        private readonly SectionRows buildRows = new();
+        private bool buildBarLit;
         private SceneEffectPreview preview;
-        private string focus;
+        private readonly SectionRows overrideRows = new();
+        private readonly Dictionary<SceneOverride, bool> overrideOpen = new();
         private string catalogError;
         private SceneCatalogEditing.Preview renamePreview;
         internal SceneSettingsProvider() : base("Project/RiseOn/Scene", SettingsScope.Project) { label = "Scene"; }
         [SettingsProvider] private static SettingsProvider Create() { return new SceneSettingsProvider(); }
-        [MenuItem("RiseOn/Scene/Settings")]
+        [MenuItem("RiseOn/Scene", priority = 1000)]
         private static void Open() { SettingsService.OpenProjectSettings("Project/RiseOn/Scene"); }
         private EditorBuildSettingsScene[] initialGlobalScenes;
         private readonly Dictionary<BuildProfile, (EditorBuildSettingsScene[] Scenes, bool Override)> initialProfiles = new();
@@ -68,14 +70,13 @@ namespace RiseOn.Scene.Editor {
             finally { preview?.Dispose(); preview = null; }
         }
         public override void OnGUI(string searchContext) {
-            EditorGUIUtility.labelWidth = Mathf.Min(150, EditorGUIUtility.currentViewWidth * .4f);
-            scroll = EditorGUILayout.BeginScrollView(scroll);
+            using var page = SettingsPage.Begin();
             var settings = SceneSettings.Current;
             if (catalogError != null) EditorGUILayout.HelpBox(catalogError, MessageType.Error);
             if (renamePreview != null) foreach (var path in renamePreview.removed) EditorGUILayout.HelpBox("Remove scene usages: " + path, MessageType.Error);
             foreach (var issue in SceneValidator.Issues()) {
                 EditorGUILayout.HelpBox(issue.Message, MessageType.Error);
-                if (GUILayout.Button(issue.Field is "build" ? "Fix build scenes" : issue.Owner is SceneBootSettings ? "Fix Boot settings" : "Fix " + ObjectNames.NicifyVariableName(issue.Field))) Navigate(this, issue);
+                if (GUILayout.Button(issue.Field is "build" ? "Fix build scenes" : issue.Owner is SceneBootSettings ? "Fix Bootstrap settings" : "Fix " + ObjectNames.NicifyVariableName(issue.Field))) Navigate(this, issue);
             }
             try { SceneBuild.Entries(SceneBuild.Effective.Where(scene => scene.enabled).Select(scene => scene.path)); }
             catch (Exception error) { EditorGUILayout.HelpBox(error.Message, MessageType.Error); if (GUILayout.Button("Open Build Profiles")) OpenProfiles(); }
@@ -87,9 +88,12 @@ namespace RiseOn.Scene.Editor {
             using (var section = Section.Foldout("RiseOn.Scene.Presentation", "Transition", "The Scene overlay covers the full viewport. The indicator uses the safe area.")) {
                 if (section.Open) {
                     var data = new SerializedObject(settings); data.Update();
-                    GUI.SetNextControlName("transition"); EditorGUILayout.PropertyField(data.FindProperty("transition"), new GUIContent("Effect View Prefab", "Empty uses Fade, exit 150 ms / enter 200 ms."));
-                    GUI.SetNextControlName("sortingOrder"); EditorGUILayout.PropertyField(data.FindProperty("sortingOrder"), new GUIContent("Cover order", "Default 15000 in the recommended 10000–19999 cover band. Editable across the Canvas range -32768–32767."));
-                    GUI.SetNextControlName("indicator"); EditorGUILayout.PropertyField(data.FindProperty("indicator"), new GUIContent("Status View Prefab", "Passive uGUI view. Empty uses the built-in light/dark stage label. Appears after 350 ms of waiting, fading for 100 ms."));
+                    EditorGUILayout.PropertyField(data.FindProperty("transition"), new GUIContent("Effect View Custom", "Empty uses Fade, exit 150 ms / enter 200 ms."));
+                    SettingsFocus.Drawn(settings, "transition", GUILayoutUtility.GetLastRect());
+                    EditorGUILayout.PropertyField(data.FindProperty("sortingOrder"), new GUIContent("Cover order", "Default 15000 in the recommended 10000–19999 cover band. Editable across the Canvas range -32768–32767."));
+                    SettingsFocus.Drawn(settings, "sortingOrder", GUILayoutUtility.GetLastRect());
+                    EditorGUILayout.PropertyField(data.FindProperty("indicator"), new GUIContent("Status View Custom", "Passive uGUI view. Empty uses the built-in light/dark stage label. Appears after 350 ms of waiting, fading for 100 ms."));
+                    SettingsFocus.Drawn(settings, "indicator", GUILayoutUtility.GetLastRect());
                     if (data.ApplyModifiedProperties()) DeferredSave.Request(settings);
                     if (GUILayout.Button("Create effect presets")) {
                         ScenePresetAssets.Create("Assets/RiseOn/Scene/Presets");
@@ -100,8 +104,8 @@ namespace RiseOn.Scene.Editor {
             using (var section = Section.Foldout("RiseOn.Scene.Preview", "Preview", "Exit to a sealed hold, wait as long as needed, then enter. Scrub restores rest on close.", open: false)) {
                 if (section.Open) { preview ??= new SceneEffectPreview(); preview.Draw(settings.transition); }
             }
-            using (var section = Section.Foldout("RiseOn.Scene.Boot", "Boot", "Scene owns its two Boot steps. Configure them on Bootstrapper.")) {
-                if (section.Open && GUILayout.Button("Boot: edit in Bootstrapper")) SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrapper");
+            using (var section = new Section("Bootstrap", "Scene owns its two Boot steps. Configure them on Bootstrap.")) {
+                if (GUILayout.Button("Open Bootstrap")) RiseOn.Bootstrap.Editor.BootSettingsNavigation.Open(SceneSdk.Boot.Load);
             }
             if (Application.isPlaying) {
                 using (var section = new Section("Runtime", "Latest immutable Scene snapshot; progress domains are separate.")) {
@@ -111,61 +115,66 @@ namespace RiseOn.Scene.Editor {
                     EditorGUILayout.LabelField("Resources", state.ResourceProgress.ToString("P0"));
                     EditorGUILayout.LabelField("Native prepare", state.NativePrepareProgress.ToString("P0"));
                     EditorGUILayout.LabelField("Outcome", state.Result?.Outcome.ToString() ?? "Running");
-                    RepaintUtils.Request();
+                    RepaintUtility.Request();
                 }
             }
-            if (focus != null && Event.current.type is EventType.Repaint) { EditorGUI.FocusTextInControl(focus); focus = null; }
-            DeferredSave.Request(settings); EditorGUILayout.EndScrollView();
+            DeferredSave.Request(settings);
 
             static void DrawScenes(SceneSettingsProvider context) {
-                using var section = new Section("Build scenes", "This is the effective Build Profile list, not a second catalog.");
-                context.CaptureProfile();
-                var profile = BuildProfile.GetActiveBuildProfile();
-                EditorGUILayout.LabelField("Active profile", profile != null ? profile.name : "Global scene list");
-                if (profile != null) {
-                    EditorGUI.BeginChangeCheck();
-                    var own = EditorGUILayout.Toggle("Override global scenes", profile.overrideGlobalScenes);
-                    if (EditorGUI.EndChangeCheck()) context.SetOverride(own);
-                }
-                EditorGUILayout.HelpBox(profile != null && profile.overrideGlobalScenes ? "Editing this profile's scene list. Switching profiles can change the generated Scenes API." : "Editing the shared global scene list. Switching profiles can change the generated Scenes API.", MessageType.Info);
-                var scenes = SceneBuild.Effective;
-                foreach (var scene in scenes) {
+                using (var configuration = new Section("Build configuration", "Uses the effective Build Profile list, not a second catalog.")) {
+                    context.CaptureProfile();
+                    var configurationProfile = BuildProfile.GetActiveBuildProfile();
+                    var pickedProfile = (BuildProfile)EditorGUILayout.ObjectField(new GUIContent("Active profile", "Choose a Build Profile here. None edits the global scene list."), configurationProfile, typeof(BuildProfile), false);
+                    if (pickedProfile != configurationProfile) { context.SelectProfile(pickedProfile); GUIUtility.ExitGUI(); }
+                    if (configurationProfile != null) {
+                        EditorGUI.BeginChangeCheck();
+                        var own = EditorGUILayout.Toggle("Override global scenes", configurationProfile.overrideGlobalScenes);
+                        if (EditorGUI.EndChangeCheck()) context.SetOverride(own);
+                    }
+                    EditorGUILayout.HelpBox(configurationProfile != null && configurationProfile.overrideGlobalScenes ? "Editing this profile's scene list. Switching profiles can change the generated Scenes API." : "Editing the shared global scene list. Switching profiles can change the generated Scenes API.", MessageType.Info);
                     using (new EditorGUILayout.HorizontalScope()) {
-                        var enabled = EditorGUILayout.Toggle(scene.enabled, GUILayout.Width(18));
+                        if (GUILayout.Button("Build Profiles")) OpenProfiles();
+                        if (configurationProfile != null && GUILayout.Button("Ping profile")) EditorGUIUtility.PingObject(configurationProfile);
+                    }
+                }
+                var profile = BuildProfile.GetActiveBuildProfile();
+                var scenes = SceneBuild.Effective;
+                var eventType = Event.current.type;
+                Rect buildBar;
+                using (var list = Section.Foldout("RiseOn.Scene.BuildScenes", "Build scenes", "Drag to reorder; toggle scenes to include them in this build. First also enables a scene.", open: false, buttons: 1, padded: false, showArrow: scenes.Length > 0)) {
+                    buildBar = list.Bar;
+                    if (list.Button(0, SdfIconType.Plus, "Add a Scene asset")) ObjectSearchWindow.Open(list.ButtonRect(0), "Add build scene", node => {
+                        if (node.Data is not SceneAsset sceneAsset) return;
+                        if (BuildProfile.GetActiveBuildProfile() != profile) context.catalogError = "The active Build Profile changed. Choose the scene again for the current list.";
+                        else context.InsertSceneAssets(SceneBuild.Effective.Length, new[] { sceneAsset });
+                        RepaintUtility.Request();
+                    }, typeof(SceneAsset), allowSceneObjects: false);
+                    if (list.Open) context.buildRows.Draw(scenes.Length, index => {
+                        var scene = scenes[index];
+                        var row = BuildSceneRowRects(EditorGUILayout.GetControlRect(), EditorStyles.miniButton);
+                        var enabled = EditorGUI.Toggle(row.Enabled, scene.enabled);
                         if (enabled != scene.enabled) context.SetScenes(scenes.Select(item => new EditorBuildSettingsScene(item.path, item == scene ? enabled : item.enabled)).ToArray());
                         var asset = AssetDatabase.LoadAssetAtPath<SceneAsset>(scene.path);
-                        var picked = (SceneAsset)EditorGUILayout.ObjectField(asset, typeof(SceneAsset), false);
+                        var picked = (SceneAsset)EditorGUI.ObjectField(row.Asset, asset, typeof(SceneAsset), false);
                         if (picked != asset) {
-                            if (picked == null) {
-                                if (EditorUtility.DisplayDialog("Remove build scene?", scene.path + "\nGenerated callers and SceneId references may need updating.", "Remove", "Keep")) context.SetScenes(scenes.Where(item => item != scene).ToArray());
-                            } else {
+                            if (picked == null) Remove(index);
+                            else {
                                 var path = AssetDatabase.GetAssetPath(picked);
                                 if (scenes.Any(item => item.path == path)) EditorUtility.DisplayDialog("Scene already listed", path + " is already in this build list.", "OK");
                                 else context.SetScenes(scenes.Select(item => item == scene ? new EditorBuildSettingsScene(path, item.enabled) : item).ToArray());
                             }
                         }
-                        if (GUILayout.Button("First", GUILayout.Width(40))) context.SetScenes(new[] { new EditorBuildSettingsScene(scene.path, true) }.Concat(scenes.Where(item => item != scene)).ToArray());
-                        if (Section.IconButton(GUILayoutUtility.GetRect(20, EditorGUIUtility.singleLineHeight, GUILayout.Width(20)), SdfIconType.X, "Remove build scene") && EditorUtility.DisplayDialog("Remove build scene?", scene.path + "\nGenerated callers and SceneId references may need updating.", "Remove", "Keep")) context.SetScenes(scenes.Where(item => item != scene).ToArray());
-                    }
+                        if (GUI.Button(row.First, new GUIContent("First", "Enable this scene and move it before the other build scenes."), EditorStyles.miniButton)) context.SetScenes(FirstScene(scenes, index));
+                    }, "Add a Scene asset with + or drop it here.", (from, to) => {
+                        var ordered = scenes.ToList(); var item = ordered[from]; ordered.RemoveAt(from); ordered.Insert(to, item); context.SetScenes(ordered.ToArray());
+                    }, Remove, "Remove build scene", takes: context.CanInsertScene, drop: (index, assets) => context.InsertSceneAssets(index, assets));
                 }
-                var drop = GUILayoutUtility.GetRect(0, 32, GUILayout.ExpandWidth(true));
-                GUI.Box(drop, "Drop Scene assets to add");
-                if (drop.Contains(Event.current.mousePosition) && Event.current.type is EventType.DragUpdated or EventType.DragPerform) {
-                    var assets = DragAndDrop.objectReferences.OfType<SceneAsset>().Select(AssetDatabase.GetAssetPath).Where(path => !scenes.Any(scene => scene.path == path)).Distinct().ToArray();
-                    DragAndDrop.visualMode = assets.Length > 0 ? DragAndDropVisualMode.Copy : DragAndDropVisualMode.Rejected;
-                    if (Event.current.type is EventType.DragPerform && assets.Length > 0) { DragAndDrop.AcceptDrag(); context.SetScenes(scenes.Concat(assets.Select(path => new EditorBuildSettingsScene(path, true))).ToArray()); }
-                    Event.current.Use();
+                context.HandleBuildSceneBarDrop(buildBar, eventType);
+                void Remove(int index) {
+                    var scene = scenes[index];
+                    if (EditorUtility.DisplayDialog("Remove build scene?", scene.path + "\nGenerated callers and SceneId references may need updating.", "Remove", "Keep")) context.SetScenes(scenes.Where((item, at) => at != index).ToArray());
                 }
-                var order = EditorGUILayout.GetControlRect();
-                if (GUI.Button(order, "Order and enable scenes")) ChoiceSearchWindow.OpenOrder(order, "Build scenes", scenes.Select(scene => new SearchChoice<string>(SceneBuild.Identifier(scene.path), scene.path)),
-                    () => SceneBuild.Effective.Where(scene => scene.enabled).Select(scene => scene.path).ToList(), ordered => {
-                        var current = SceneBuild.Effective;
-                        context.SetScenes(ordered.Select(path => new EditorBuildSettingsScene(path, true)).Concat(current.Where(scene => !ordered.Contains(scene.path)).Select(scene => new EditorBuildSettingsScene(scene.path, false))).ToArray());
-                    });
-                using (new EditorGUILayout.HorizontalScope()) {
-                    if (GUILayout.Button("Build Profiles")) OpenProfiles();
-                    if (profile != null && GUILayout.Button("Ping profile")) EditorGUIUtility.PingObject(profile);
-                }
+                using var catalog = new Section("Scene catalog", "Generated API and caller changes for the effective build scenes.");
                 var stale = false;
                 try { SceneBuild.Validate(scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray()); }
                 catch { stale = true; }
@@ -190,36 +199,139 @@ namespace RiseOn.Scene.Editor {
                 try { action(); context.catalogError = null; }
                 catch (Exception error) { context.catalogError = error.Message; Debug.LogException(error); }
             }
-            static void DrawOverrides(SceneSettings settings) {
-                using var section = Section.Foldout("RiseOn.Scene.Overrides", "Overrides", "Request → directed source/target pair → target → default. Pure unload uses source → default.", buttons: 1, open: false);
-                if (section.Button(0, SdfIconType.Plus, "Add an effect override")) { Undo.RecordObject(settings, "Add scene effect override"); settings.overrides.Add(new SceneOverride()); EditorUtility.SetDirty(settings); DeferredSave.Request(settings); }
-                if (!section.Open) return;
-                for (var i = 0; i < settings.overrides.Count; i++) {
-                    var data = new SerializedObject(settings); data.Update(); var item = data.FindProperty("overrides").GetArrayElementAtIndex(i);
-                    using (new EditorGUILayout.HorizontalScope()) {
-                        EditorGUILayout.LabelField("Override " + (i + 1));
-                        if (GUILayout.Button("Remove", GUILayout.Width(65))) { Undo.RecordObject(settings, "Remove scene effect override"); settings.overrides.RemoveAt(i); EditorUtility.SetDirty(settings); DeferredSave.Request(settings); break; }
-                    }
-                    EditorGUILayout.PropertyField(item.FindPropertyRelative("useSource"), new GUIContent("Directed pair"));
-                    if (item.FindPropertyRelative("useSource").boolValue) {
-                        using (new EditorGUI.IndentLevelScope()) EditorGUILayout.PropertyField(item.FindPropertyRelative("source"), new GUIContent("Source"));
-                    }
-                    EditorGUILayout.PropertyField(item.FindPropertyRelative("target"), new GUIContent("Target / unload source"));
-                    EditorGUILayout.PropertyField(item.FindPropertyRelative("transition"), new GUIContent("Effect"));
-                    ChoiceFieldUtils.Enum(new GUIContent("Memory policy"), item.FindPropertyRelative("memoryPolicy"));
-                    if (data.ApplyModifiedProperties()) DeferredSave.Request(settings);
-                }
-            }
             static void Navigate(SceneSettingsProvider context, SceneValidator.Issue issue) {
                 if (issue.Field is "build") { OpenProfiles(); return; }
-                if (issue.Owner is SceneBootSettings) { RiseOn.Bootstrapper.Editor.BootSettingsNavigation.Open(SceneSdk.Boot.Load); return; }
+                if (issue.Owner is SceneBootSettings) { RiseOn.Bootstrap.Editor.BootSettingsNavigation.Open(SceneSdk.Boot.Load); return; }
                 if (issue.Owner is SceneAsset) { AssetDatabase.OpenAsset(issue.Owner); return; }
                 Selection.activeObject = issue.Owner; EditorGUIUtility.PingObject(issue.Owner);
                 if (issue.Owner is not SceneSettings) return;
                 SessionState.SetBool(issue.Field is "overrides" ? "RiseOn.Scene.Overrides" : "RiseOn.Scene.Presentation", true);
-                context.focus = issue.Field; context.scroll = new Vector2(0, issue.Field is "overrides" ? float.MaxValue : 0);
-                RepaintUtils.Request();
+                if (issue.Field is "overrides" && ((SceneSettings)issue.Owner).overrides.Count > 0) {
+                    context.overrideOpen[((SceneSettings)issue.Owner).overrides[0]] = true;
+                    SettingsFocus.Request(issue.Owner, "overrides.Array.data[0].target");
+                } else SettingsFocus.Request(issue.Owner, issue.Field);
+                RepaintUtility.Request();
             }
+        }
+        private void DrawOverrides(SceneSettings settings) {
+            using var section = Section.Foldout("RiseOn.Scene.Overrides", "Overrides",
+                "Request → directed source/target pair → target → default. Pure unload uses source → default.",
+                buttons: 1, open: false, padded: false, showArrow: settings.overrides.Count > 0);
+            if (section.Button(0, SdfIconType.Plus, "Add an effect override")) {
+                var item = AddOverride(settings);
+                overrideOpen[item] = true;
+            }
+            if (settings.overrides.Count == 0) SettingsFocus.Drawn(settings, "overrides", section.Bar);
+            if (!section.Open) return;
+            overrideRows.Draw(settings.overrides.Count, index => {
+                var value = settings.overrides[index];
+                var data = new SerializedObject(settings); data.Update();
+                var item = data.FindProperty("overrides").GetArrayElementAtIndex(index);
+                var header = SectionRows.MarkFirstRow(EditorGUILayout.GetControlRect());
+                overrideOpen.TryGetValue(value, out var expanded);
+                overrideOpen[value] = EditorGUI.Foldout(header, expanded, "Override " + (index + 1), true);
+                if (GUI.enabled && Event.current.type is EventType.ContextClick && header.Contains(Event.current.mousePosition)) {
+                    var menu = new GenericMenu();
+                    menu.AddItem(new GUIContent("Duplicate"), false, () => {
+                        var current = settings.overrides.IndexOf(value);
+                        if (current >= 0) overrideOpen[DuplicateOverride(settings, current)] = true;
+                    });
+                    menu.ShowAsContext(); Event.current.Use();
+                }
+                if (!overrideOpen[value]) return;
+                EditorGUILayout.PropertyField(item.FindPropertyRelative("useSource"), new GUIContent("Directed pair"));
+                if (item.FindPropertyRelative("useSource").boolValue)
+                    EditorGUILayout.PropertyField(item.FindPropertyRelative("source"), new GUIContent("Source"));
+                EditorGUILayout.PropertyField(item.FindPropertyRelative("target"), new GUIContent("Target / unload source"));
+                SettingsFocus.Drawn(settings, item.propertyPath + ".target", GUILayoutUtility.GetLastRect());
+                EditorGUILayout.PropertyField(item.FindPropertyRelative("transition"), new GUIContent("Effect"));
+                ChoiceFieldUtility.Enum(new GUIContent("Memory policy"), item.FindPropertyRelative("memoryPolicy"));
+                if (data.ApplyModifiedProperties()) DeferredSave.Request(settings);
+            }, "Add an effect override with +.",
+                (from, to) => MoveOverride(settings, from, to),
+                index => {
+                    var removed = settings.overrides[index];
+                    RemoveOverride(settings, index); overrideOpen.Remove(removed);
+                }, "Remove effect override", marksFirstRow: true);
+        }
+        internal static SceneOverride AddOverride(SceneSettings settings) {
+            Undo.RecordObject(settings, "Add scene effect override");
+            var item = new SceneOverride(); settings.overrides.Add(item);
+            ChangedOverrides(settings); return item;
+        }
+        internal static SceneOverride DuplicateOverride(SceneSettings settings, int index) {
+            Undo.RecordObject(settings, "Duplicate scene effect override");
+            var source = settings.overrides[index];
+            var copy = new SceneOverride { useSource = source.useSource, source = source.source, target = source.target,
+                transition = source.transition, memoryPolicy = source.memoryPolicy };
+            settings.overrides.Insert(index + 1, copy);
+            ChangedOverrides(settings); return copy;
+        }
+        internal static void MoveOverride(SceneSettings settings, int from, int to) {
+            if (from == to) return;
+            Undo.RecordObject(settings, "Reorder scene effect overrides");
+            var item = settings.overrides[from]; settings.overrides.RemoveAt(from); settings.overrides.Insert(to, item);
+            ChangedOverrides(settings);
+        }
+        internal static void RemoveOverride(SceneSettings settings, int index) {
+            Undo.RecordObject(settings, "Remove scene effect override");
+            settings.overrides.RemoveAt(index); ChangedOverrides(settings);
+        }
+        private static void ChangedOverrides(SceneSettings settings) {
+            EditorUtility.SetDirty(settings); DeferredSave.Request(settings);
+            SessionState.SetBool("RiseOn.Scene.Overrides", true); RepaintUtility.Request();
+        }
+        internal void SelectProfile(BuildProfile profile) {
+            CaptureProfile();
+            BuildProfile.SetActiveBuildProfile(profile);
+            CaptureProfile();
+            RepaintUtility.Request();
+        }
+        internal bool CanInsertScene(UnityEngine.Object asset) {
+            return asset is SceneAsset && !SceneBuild.Effective.Any(scene => scene.path == AssetDatabase.GetAssetPath(asset));
+        }
+        internal bool InsertSceneAssets(int index, IEnumerable<UnityEngine.Object> assets) {
+            var scenes = SceneBuild.Effective;
+            var seen = new HashSet<string>(scenes.Select(scene => scene.path), StringComparer.Ordinal);
+            var paths = assets.OfType<SceneAsset>().Select(AssetDatabase.GetAssetPath).Where(path => !string.IsNullOrEmpty(path) && seen.Add(path)).ToArray();
+            if (paths.Length == 0) return false;
+            index = Mathf.Clamp(index, 0, scenes.Length);
+            SetScenes(scenes.Take(index).Concat(paths.Select(path => new EditorBuildSettingsScene(path, true))).Concat(scenes.Skip(index)).ToArray());
+            SessionState.SetBool("RiseOn.Scene.BuildScenes", true);
+            RepaintUtility.Request();
+            return true;
+        }
+        internal void HandleBuildSceneBarDrop(Rect bar, EventType type) {
+            var current = Event.current;
+            var wasLit = buildBarLit;
+            if (!GUI.enabled || type is EventType.DragExited || SectionRows.HasDragEnded(type)) buildBarLit = false;
+            else if (type is EventType.DragUpdated or EventType.DragPerform) {
+                var assets = current.type is EventType.Used || !bar.Contains(current.mousePosition) ? Array.Empty<UnityEngine.Object>() : DragAndDrop.objectReferences.Where(CanInsertScene).ToArray();
+                buildBarLit = assets.Length > 0;
+                if (buildBarLit) {
+                    DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
+                    if (type is EventType.DragPerform) {
+                        DragAndDrop.AcceptDrag();
+                        buildBarLit = false;
+                        InsertSceneAssets(SceneBuild.Effective.Length, assets);
+                    }
+                    current.Use();
+                }
+            }
+            if (buildBarLit) Section.DrawDropLight(GUILayoutUtility.GetLastRect());
+            if (buildBarLit != wasLit) RepaintUtility.Request();
+        }
+        internal static EditorBuildSettingsScene[] FirstScene(EditorBuildSettingsScene[] scenes, int index) {
+            return new[] { new EditorBuildSettingsScene(scenes[index].path, true) }.Concat(scenes.Where((scene, at) => at != index)).ToArray();
+        }
+        internal static (Rect Enabled, Rect Asset, Rect First) BuildSceneRowRects(Rect line, GUIStyle buttonStyle) {
+            const float gap = 2, toggleWidth = 18;
+            // Include the active font/skin's own padding and round up before allocating the hit rect.
+            var buttonWidth = Mathf.Ceil(buttonStyle.CalcSize(new GUIContent("First")).x) + 4;
+            var first = new Rect(line.xMax - buttonWidth, line.y, buttonWidth, line.height);
+            var enabled = new Rect(line.x, line.y, toggleWidth, line.height);
+            var asset = Rect.MinMaxRect(enabled.xMax + gap, line.y, Mathf.Max(enabled.xMax + gap, first.xMin - gap), line.yMax);
+            return (enabled, asset, first);
         }
         internal void SetOverride(bool value) {
             CaptureProfile();

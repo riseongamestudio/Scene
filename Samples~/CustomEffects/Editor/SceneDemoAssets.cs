@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace RiseOn.Scene.Samples.Editor {
     internal static class SceneDemoAssets {
-        [MenuItem("RiseOn/Scene/Create Continuous Demo")]
+        [MenuItem("RiseOn/Tools/Create Continuous Scene Demo", priority = 2000)]
         private static void Create() {
             const string folder = "Assets/SceneDemo";
             if (Directory.Exists(folder)) throw new IOException("Assets/SceneDemo already exists. Choose a clean project copy for the sample.");
@@ -17,7 +17,7 @@ namespace RiseOn.Scene.Samples.Editor {
             }
             Directory.CreateDirectory(folder); AssetDatabase.Refresh();
             var effectRoot = new GameObject("Shared sprite", typeof(RectTransform), typeof(SharedSpriteTransition));
-            var effectPrefab = PrefabUtility.SaveAsPrefabAsset(effectRoot, folder + "/SharedSprite.prefab").GetComponent<SharedSpriteTransition>();
+            var effectPrefab = UnityEditor.PrefabUtility.SaveAsPrefabAsset(effectRoot, folder + "/SharedSprite.prefab").GetComponent<SharedSpriteTransition>();
             UnityEngine.Object.DestroyImmediate(effectRoot);
             var original = SceneManager.GetActiveScene();
             try {

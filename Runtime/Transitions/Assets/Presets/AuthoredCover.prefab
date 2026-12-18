@@ -115,7 +115,7 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 7505462179970154496
-      type: {class: 'TransitionTarget`1[[UnityEngine.CanvasGroup, UnityEngine.UIModule]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'TransitionTarget`1[[UnityEngine.CanvasGroup, UnityEngine.UIModule]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         label: 
         target:
@@ -125,13 +125,13 @@ MonoBehaviour:
           - value:
               rid: 7505462179970154497
     - rid: 7505462179970154497
-      type: {class: 'TransitionProperty`2[[UnityEngine.CanvasGroup, UnityEngine.UIModule],[System.Single, mscorlib]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'TransitionProperty`2[[UnityEngine.CanvasGroup, UnityEngine.UIModule],[System.Single, mscorlib]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         member: alpha
         modifier:
           rid: 7505462179970154498
     - rid: 7505462179970154498
-      type: {class: 'MultiplicationModifier`2[[UnityEngine.CanvasGroup, UnityEngine.UIModule],[System.Single, mscorlib]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'MultiplicationModifier`2[[UnityEngine.CanvasGroup, UnityEngine.UIModule],[System.Single, mscorlib]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         from:
           rid: 7505462179970154499
@@ -163,6 +163,6 @@ MonoBehaviour:
             m_PostInfinity: 2
             m_RotationOrder: 4
     - rid: 7505462179970154499
-      type: {class: 'ConstantSource`1[[System.Single, mscorlib]]', ns: RiseOn.Transitions, asm: RiseOn.Transitions}
+      type: {class: 'ConstantSource`1[[System.Single, mscorlib]]', ns: RiseOn.Transition, asm: RiseOn.Transition}
       data:
         value: 0

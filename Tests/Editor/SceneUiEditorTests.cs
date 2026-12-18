@@ -35,7 +35,7 @@ namespace RiseOn.Scene.Editor.Tests {
         [TestCase(RuntimePlatform.OSXPlayer)] [TestCase(RuntimePlatform.LinuxPlayer)] [TestCase(RuntimePlatform.WebGLPlayer)] [TestCase((RuntimePlatform)(-1))]
         public void UnsupportedThemePlatformThrowsInsteadOfInventingLight(RuntimePlatform platform) {
             var error = Assert.Throws<System.ArgumentOutOfRangeException>(() => SceneTheme.Read(platform));
-            Assert.That(error.Message, Does.Contain("Status View Prefab"));
+            Assert.That(error.Message, Does.Contain("Status View Custom"));
         }
         [Test] public void CustomStatusKeepsItsArt() {
             var root = new GameObject("Custom status", typeof(SceneIndicator));

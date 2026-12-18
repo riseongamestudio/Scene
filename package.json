@@ -1,19 +1,19 @@
 {
   "name": "com.riseon.scene",
-  "version": "3.0.1",
+  "version": "4.0.4",
   "displayName": "RiseOn Scene",
   "description": "Typed scene loading and coordinated transitions for Unity",
-  "unity": "6000.3",
-  "documentationUrl": "https://github.com/riseongamestudio/Scene/blob/v3.0.1/README.md",
+  "unity": "6000.7",
+  "documentationUrl": "https://github.com/riseongamestudio/Scene/blob/v4.0.4/README.md",
   "author": {
     "name": "RiseOn"
   },
   "dependencies": {
-    "com.riseon.utils": "6.0.0",
-    "com.riseon.transitions": "1.0.0",
-    "com.riseon.bootstrapper": "4.0.0",
+    "com.riseon.core": "8.0.0",
+    "com.riseon.transition": "2.0.2",
+    "com.riseon.bootstrap": "6.0.2",
     "com.annulusgames.lit-motion": "2.0.2",
-    "com.unity.ugui": "2.0.0",
+    "com.unity.ugui": "2.7.0",
     "com.unity.modules.screencapture": "1.0.0",
     "com.unity.modules.imgui": "1.0.0",
     "com.unity.modules.androidjni": "1.0.0"
@@ -34,5 +34,6 @@
     "transitions",
     "loading",
     "unity"
-  ]
+  ],
+  "unityRelease": "0f1"
 }

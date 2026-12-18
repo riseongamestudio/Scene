@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace RiseOn.Scene.Editor.Tests {
     public sealed class SceneTestSetup : IPrebuildSetup {
-        public void Setup() { new RiseOn.Bootstrapper.Testing.BootTestSetup().Setup(); Create(); }
+        public void Setup() { new RiseOn.Bootstrap.Testing.BootTestSetup().Setup(); Create(); }
         public static void Create() {
             Directory.CreateDirectory("Assets/SceneTests");
             foreach (var name in new[] { "Source", "Target", "Independent", "Loading" }) {

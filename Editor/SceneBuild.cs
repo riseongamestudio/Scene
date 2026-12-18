@@ -61,8 +61,12 @@ namespace RiseOn.Scene.Editor {
         }
         public static void Validate(string[] finalBuildScenes) {
             var entries = Entries(finalBuildScenes);
+            ValidateCatalog(entries, CodePath);
+        }
+        // Shared by the real build validator and offline regression tests; always reads content.
+        internal static void ValidateCatalog(Entry[] entries, string path) {
             var expected = Render(entries).Replace("\n", "\r\n");
-            if (!File.Exists(CodePath) || File.ReadAllText(CodePath).TrimStart('\uFEFF') != expected)
+            if (!File.Exists(path) || File.ReadAllText(path).TrimStart('\uFEFF') != expected)
                 throw new BuildFailedException("Scene catalog is stale for the actual build scenes. Generate from the effective Build Profile and let Unity compile before building. Custom builds must use this same list.");
         }
         internal static bool Write(string path, string content) {
@@ -93,17 +97,17 @@ namespace RiseOn.Scene.Editor {
             if (errors.Length > 0) throw new BuildFailedException(string.Join("\n", errors));
         }
         internal static IEnumerable<string> Errors(bool? bootEnabled = null) { return Issues(bootEnabled).Select(issue => issue.Message); }
-        internal static IEnumerable<Issue> Issues(bool? bootEnabled = null) {
-            var sceneBootEnabled = bootEnabled ?? RiseOn.Bootstrapper.Editor.BootSettingsNavigation.IsEnabled(SceneSdk.Boot.Load);
+        internal static IEnumerable<Issue> Issues(bool? bootEnabled = null, bool fresh = false) {
+            var sceneBootEnabled = bootEnabled ?? (fresh ? RiseOn.Bootstrap.Editor.BootSettingsNavigation.IsEnabled("RiseOn.Scene:RiseOn.Scene.SceneSdk.Boot.LoadStep", SceneSdk.Boot.Load) : RiseOn.Bootstrap.Editor.BootSettingsNavigation.IsEnabled(SceneSdk.Boot.Load));
             var settings = SceneSettings.Current;
             var boot = SceneBootSettings.Current;
             if (sceneBootEnabled) {
                 foreach (var error in SceneSdk.Boot.Load.Validate()) yield return new Issue(error, boot, "load");
                 if (!SceneBuild.Effective.Any(scene => scene.enabled && AssetDatabase.AssetPathToGUID(scene.path) == boot.destination.Guid)) yield return new Issue("The initial Boot destination must be enabled in the effective Build Profile.", boot, "destination");
-                if (boot.loadingExit is BootLoadingExit && InspectLoading(boot) is Issue bindingIssue) yield return bindingIssue;
+                if (boot.loadingExit is BootLoadingExit && InspectLoading(boot, fresh) is Issue bindingIssue) yield return bindingIssue;
             }
             if (settings.sortingOrder < short.MinValue || settings.sortingOrder > short.MaxValue) yield return new Issue("Canvas order must be in -32768–32767; Scene defaults to 15000 in the 10000–19999 cover band.", settings, "sortingOrder");
-            if (RiseOn.Utils.Editor.AssetFindUtils.Paths("t:SceneSettings").Count(path => path.Contains("/Resources/") && System.IO.Path.GetFileNameWithoutExtension(path) is SceneSettings.ResourcePath) > 1) yield return new Issue("Keep one RiseOnSceneSettings asset in Resources.", settings, "settings");
+            if ((fresh ? AssetDatabase.FindAssets("t:SceneSettings").Select(AssetDatabase.GUIDToAssetPath) : RiseOn.Core.Editor.AssetFindUtility.Paths("t:SceneSettings")).Count(path => path.Contains("/Resources/") && System.IO.Path.GetFileNameWithoutExtension(path) is SceneSettings.ResourcePath) > 1) yield return new Issue("Keep one RiseOnSceneSettings asset in Resources.", settings, "settings");
             var keys = new HashSet<string>();
             foreach (var item in settings.overrides) {
                 if (item.target.IsEmpty || !SceneBuild.Effective.Any(scene => scene.enabled && AssetDatabase.AssetPathToGUID(scene.path) == item.target.Guid)) yield return new Issue("An effect override refers to a missing or disabled target scene.", settings, "overrides");
@@ -113,7 +117,7 @@ namespace RiseOn.Scene.Editor {
                 if (item.memoryPolicy is SceneMemoryPolicy.UnloadThenLoad && item.transition != null && (item.transition.Kind is not SceneTransitionKind.Cover || !item.transition.SupportsUnloadFirst)) yield return new Issue("UnloadThenLoad requires a source-independent Cover prefab.", settings, "overrides");
             }
             foreach (var effect in settings.overrides.Select(item => item.transition).Append(settings.transition).Append(sceneBootEnabled ? boot.loadingExit : null).Where(effect => effect != null).Distinct()) {
-                if (!PrefabUtility.IsPartOfPrefabAsset(effect)) yield return new Issue("Effects must reference prefab assets: " + effect.name, effect, "transition");
+                if (!UnityEditor.PrefabUtility.IsPartOfPrefabAsset(effect)) yield return new Issue("Effects must reference prefab assets: " + effect.name, effect, "transition");
                 var data = new SerializedObject(effect);
                 foreach (var name in new[] { "exitSeconds", "enterSeconds", "seconds", "featherPixels" }) {
                     var property = data.FindProperty(name);
@@ -127,16 +131,16 @@ namespace RiseOn.Scene.Editor {
                 }
                 if (effect is PresetSceneEffect colored && colored.Preset is not ScenePreset.Crossfade && data.FindProperty("color").colorValue.a is not 1) yield return new Issue(effect.name + ": choose an opaque cover color.", effect, "color");
                 if (effect is TransitionSceneEffect && data.FindProperty("cover").objectReferenceValue == null) yield return new Issue(effect.name + ": assign the full-viewport opaque cover Graphic.", effect, "cover");
-                if (effect.Indicator != null && (!PrefabUtility.IsPartOfPrefabAsset(effect.Indicator) || effect.Indicator.GetComponent<CanvasGroup>() == null || effect.Indicator.transform is not RectTransform)) yield return new Issue(effect.name + ": choose an indicator prefab with a RectTransform and CanvasGroup.", effect, "indicator");
+                if (effect.Indicator != null && (!UnityEditor.PrefabUtility.IsPartOfPrefabAsset(effect.Indicator) || effect.Indicator.GetComponent<CanvasGroup>() == null || effect.Indicator.transform is not RectTransform)) yield return new Issue(effect.name + ": choose an indicator prefab with a RectTransform and CanvasGroup.", effect, "indicator");
             }
-            if (settings.indicator != null && (!PrefabUtility.IsPartOfPrefabAsset(settings.indicator) || settings.indicator.GetComponent<CanvasGroup>() == null || settings.indicator.transform is not RectTransform)) yield return new Issue("Choose a loading indicator prefab with a RectTransform and CanvasGroup.", settings, "indicator");
+            if (settings.indicator != null && (!UnityEditor.PrefabUtility.IsPartOfPrefabAsset(settings.indicator) || settings.indicator.GetComponent<CanvasGroup>() == null || settings.indicator.transform is not RectTransform)) yield return new Issue("Choose a loading indicator prefab with a RectTransform and CanvasGroup.", settings, "indicator");
 
-            static Issue? InspectLoading(SceneBootSettings boot) {
+            static Issue? InspectLoading(SceneBootSettings boot, bool fresh) {
                 var path = AssetDatabase.GUIDToAssetPath(boot.loading.Guid);
                 var asset = AssetDatabase.LoadAssetAtPath<SceneAsset>(path);
                 if (asset == null) return new Issue("Assign an existing loading scene for BootLoadingExit.", boot, "loading");
-                var hash = AssetDatabase.GetAssetDependencyHash(path);
-                if (path == loadingPath && hash == loadingHash) return loadingIssue;
+                var hash = fresh ? default : AssetDatabase.GetAssetDependencyHash(path);
+                if (!fresh && path == loadingPath && hash == loadingHash) return loadingIssue;
                 var scene = EditorSceneManager.OpenPreviewScene(path);
                 Issue? issue = null;
                 try {
@@ -149,7 +153,7 @@ namespace RiseOn.Scene.Editor {
                             issue = new Issue(path + " / " + AnimationUtility.CalculateTransformPath(binding.transform, null) + ": assign LoadingSceneBinding.Loading to a CanvasGroup in this loading scene.", asset, "loadingBinding");
                     }
                 } finally { EditorSceneManager.ClosePreviewScene(scene); }
-                loadingPath = path; loadingHash = hash; loadingIssue = issue;
+                if (!fresh) { loadingPath = path; loadingHash = hash; loadingIssue = issue; }
                 return issue;
             }
         }

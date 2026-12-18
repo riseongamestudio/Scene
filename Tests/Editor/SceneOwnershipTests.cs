@@ -1,6 +1,6 @@
 ﻿using System.Linq;
 using NUnit.Framework;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 using UnityEditor;
 
 namespace RiseOn.Scene.Editor.Tests {
@@ -11,7 +11,7 @@ namespace RiseOn.Scene.Editor.Tests {
             var steps = BootCatalogPlan();
             Assert.That(steps.Count(type => type == typeof(SceneSdk.Boot.LoadStep)), Is.EqualTo(1));
             Assert.That(steps.Count(type => type == typeof(SceneSdk.Boot.ActivateStep)), Is.EqualTo(1));
-            Assert.That(steps.Any(type => type.Assembly.GetName().Name.StartsWith("RiseOn.Bootstrapper") && (type.Name is "LoadStep" or "ActivateStep")), Is.False);
+            Assert.That(steps.Any(type => type.Assembly.GetName().Name.StartsWith("RiseOn.Bootstrap") && (type.Name is "LoadStep" or "ActivateStep")), Is.False);
         }
         private static System.Type[] BootCatalogPlan() {
             var entries = (System.Collections.IDictionary)typeof(BootCatalog).GetField("editor", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).GetValue(null);

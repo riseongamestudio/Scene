@@ -2,7 +2,15 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.
 
-## [Unreleased]
+## [4.0.4] - 2026-12-19
+
+### Changed
+
+- Scene setup diagnostics participate in Core AI/CLI collection without writing catalog or build settings; diagnostics require the active build target.
+- SceneHandle reads the typed Unity 6.7 scene handle through GetRawData while retaining the older handle branch.
+
+- Migration for `com.riseon.scene@4.0.0`: the package ID remains `com.riseon.scene`. Use namespace `RiseOn.Scene` and `SceneSdk`. Update assembly references and singular RiseOn settings/resource paths together. No compatibility aliases are provided.
+
 
 ## [3.0.1] - 2026-12-12
 
@@ -23,7 +31,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Deve
 
 ### Changed
 
-- Integrators install `com.riseon.utils` 5.1.3 or newer so settings renames (Preview/Refactor/Undo through CodeRename) run analysis with workstation GC and stay within the 60-second limit on the first run.
+- Integrators install `com.riseon.core` 5.1.3 or newer so settings renames (Preview/Refactor/Undo through CodeRename) run analysis with workstation GC and stay within the 60-second limit on the first run.
 - Developers install Bootstrapper 3.1.0 or newer. Scene Activate automatically depends on every enabled, non-background step before handing over Home, including the default Consent step. Developers mark data needed before gameplay as blocking in Bootstrapper; validation reports a dependency cycle when a blocking step waits on Activate. The loading prefab retains a valid import format.
 
 ## [2.0.0] - 2026-12-06

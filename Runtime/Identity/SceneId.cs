@@ -23,12 +23,20 @@ namespace RiseOn.Scene {
     public readonly struct SceneHandle : IEquatable<SceneHandle> {
         public NativeScene Scene { get; }
         public SceneId Id { get; }
-        public int Value => Scene.handle;
+        public ulong Value {
+            get {
+#if UNITY_6000_7_OR_NEWER
+                return Scene.handle.GetRawData();
+#else
+                return (ulong)Scene.handle;
+#endif
+            }
+        }
         public bool IsLoaded => Scene.IsValid() && Scene.isLoaded;
         internal SceneHandle(NativeScene scene, SceneId id) { Scene = scene; Id = id; }
         public bool Equals(SceneHandle other) { return Value == other.Value; }
         public override bool Equals(object obj) { return obj is SceneHandle other && Equals(other); }
-        public override int GetHashCode() { return Value; }
+        public override int GetHashCode() { return Value.GetHashCode(); }
         public static bool operator ==(SceneHandle left, SceneHandle right) { return left.Equals(right); }
         public static bool operator !=(SceneHandle left, SceneHandle right) { return !left.Equals(right); }
     }
