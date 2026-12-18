@@ -146,7 +146,7 @@ namespace RiseOn.Scene.Editor.Tests {
             Assert.That(SceneSettings.Current.sortingOrder, Is.EqualTo(15000));
             foreach (var path in Directory.GetFiles("Packages/com.riseon.scene", "*.asmdef", SearchOption.AllDirectories)) {
                 if (path.Contains("Requirements")) continue;
-                Assert.That(File.ReadAllText(path), Does.Contain("ODIN_INSPECTOR_4"), path);
+                Assert.That(File.ReadAllText(path), Does.Contain("ODIN_INSPECTOR_4_1"), path);
             }
         }
         [Test] public void ProfileInheritsGlobalUntilExplicitOverride() {

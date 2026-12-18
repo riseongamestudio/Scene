@@ -64,7 +64,7 @@ namespace RiseOn.Scene.Editor {
                 if (preview.callers != null) CodeRename.Apply(preview.callers);
                 System.IO.Directory.CreateDirectory(SceneBuild.Directory);
                 SceneBuild.Write(SceneBuild.CodePath, SceneBuild.Render(entries));
-                SceneBuild.Write(SceneBuild.Directory + "/RiseOn.Scene.Generated.asmdef", "{\n  \"name\": \"RiseOn.Scene.Generated\",\n  \"references\": [\"RiseOn.Scene.Core\"],\n  \"defineConstraints\": [\"ODIN_INSPECTOR_4\"],\n  \"autoReferenced\": true\n}");
+                SceneBuild.Write(SceneBuild.Directory + "/RiseOn.Scene.Generated.asmdef", "{\n  \"name\": \"RiseOn.Scene.Generated\",\n  \"references\": [\"RiseOn.Scene.Core\"],\n  \"defineConstraints\": [\"ODIN_INSPECTOR_4_1\"],\n  \"autoReferenced\": true\n}");
                 File.WriteAllText(MappingPath, JsonUtility.ToJson(new Mapping { names = entries.Select(entry => new Name { guid = entry.Guid, name = entry.Name }).ToArray() }, true));
                 foreach (var file in files) file.after = Bytes(file.path);
                 if (files.All(file => file.before == file.after)) return false;
