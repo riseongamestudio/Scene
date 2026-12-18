@@ -17,7 +17,9 @@
     "Editor"
   ],
   "defineConstraints": [
-    "ODIN_INSPECTOR",
+    "ODIN_INSPECTOR_4",
+    "ODIN_INSPECTOR_4",
+    "ODIN_INSPECTOR_4"
     "UNITY_INCLUDE_TESTS"
   ],
   "autoReferenced": false,
