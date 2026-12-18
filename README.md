@@ -44,7 +44,7 @@ Developers add these registries and dependency to `Packages/manifest.json`:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.annulusgames", "com.cysharp"] }
   ],
-  "dependencies": { "com.riseon.scene": "4.0.3" }
+  "dependencies": { "com.riseon.scene": "4.0.4" }
 }
 ```
 <!-- /riseon:self-install -->

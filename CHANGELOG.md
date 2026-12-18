@@ -1,3 +1,7 @@
+## [4.0.4] - 2026-12-18
+
+- Release corrected Odin Inspector 4.1 package metadata.
+
 # Changelog
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.

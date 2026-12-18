@@ -19,7 +19,7 @@
     "Editor"
   ],
   "defineConstraints": [
-    "ODIN_INSPECTOR"
+    "ODIN_INSPECTOR_4_1"
   ],
   "autoReferenced": true
 }
