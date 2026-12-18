@@ -146,7 +146,7 @@ namespace RiseOn.Scene.Editor.Tests {
             Assert.That(SceneSettings.Current.sortingOrder, Is.EqualTo(15000));
             foreach (var path in Directory.GetFiles("Packages/com.riseon.scene", "*.asmdef", SearchOption.AllDirectories)) {
                 if (path.Contains("Requirements")) continue;
-                Assert.That(File.ReadAllText(path), Does.Contain("ODIN_INSPECTOR"), path);
+                Assert.That(File.ReadAllText(path), Does.Contain("ODIN_INSPECTOR_4"), path);
             }
         }
         [Test] public void ProfileInheritsGlobalUntilExplicitOverride() {
@@ -170,8 +170,8 @@ namespace RiseOn.Scene.Editor.Tests {
             } finally { EditorBuildSettings.scenes = before.Select(path => new EditorBuildSettingsScene(path, true)).ToArray(); SceneBuild.Generate(); }
         }
         [Test] public void BootPairDeclaresRealBootstrapperObjects() {
-            Assert.That(SceneSdk.Boot.Load, Is.InstanceOf<RiseOn.Bootstrapper.BootStep>());
-            Assert.That(SceneSdk.Boot.Activate, Is.InstanceOf<RiseOn.Bootstrapper.BootStep>());
+            Assert.That(SceneSdk.Boot.Load, Is.InstanceOf<RiseOn.Bootstrap.BootStep>());
+            Assert.That(SceneSdk.Boot.Activate, Is.InstanceOf<RiseOn.Bootstrap.BootStep>());
             var load = SceneSdk.Boot.Load.CreateDefaults(); var activate = SceneSdk.Boot.Activate.CreateDefaults();
             load.Enabled = true;
             Assert.That(SceneSdk.Boot.Load.ValidateProfile(load, _ => activate), Has.Some.Contains("both"));
