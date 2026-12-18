@@ -4,12 +4,12 @@
   "references": [
     "RiseOn.Scene.Core",
     "RiseOn.Scene",
-    "RiseOn.Bootstrapper",
-    "RiseOn.Bootstrapper.CommonSteps",
-    "RiseOn.Bootstrapper.Editor",
-    "RiseOn.Utils.Editor",
-    "RiseOn.Transitions",
-    "RiseOn.Serializables",
+    "RiseOn.Bootstrap",
+    "RiseOn.Bootstrap.CommonSteps",
+    "RiseOn.Bootstrap.Editor",
+    "RiseOn.Core.Editor",
+    "RiseOn.Transition",
+    "RiseOn.Serialization",
     "LitMotion",
     "UnityEngine.UI",
     "Sirenix.OdinInspector.Attributes",
@@ -19,7 +19,7 @@
     "Editor"
   ],
   "defineConstraints": [
-    "ODIN_INSPECTOR"
+    "ODIN_INSPECTOR_4"
   ],
   "autoReferenced": true
 }

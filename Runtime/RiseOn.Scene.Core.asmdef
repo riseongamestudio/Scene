@@ -3,13 +3,13 @@
   "rootNamespace": "RiseOn.Scene.Core",
   "references": [
     "UnityEngine.UI",
-    "RiseOn.Transitions",
-    "RiseOn.Utils",
+    "RiseOn.Transition",
+    "RiseOn.Core",
     "LitMotion"
   ],
   "includePlatforms": [],
   "defineConstraints": [
-    "ODIN_INSPECTOR"
+    "ODIN_INSPECTOR_4"
   ],
   "autoReferenced": true
 }

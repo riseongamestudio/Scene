@@ -3,11 +3,11 @@
   "rootNamespace": "RiseOn.Scene",
   "references": [
     "RiseOn.Scene.Core",
-    "RiseOn.Bootstrapper"
+    "RiseOn.Bootstrap"
   ],
   "includePlatforms": [],
   "defineConstraints": [
-    "ODIN_INSPECTOR"
+    "ODIN_INSPECTOR_4"
   ],
   "autoReferenced": true
 }

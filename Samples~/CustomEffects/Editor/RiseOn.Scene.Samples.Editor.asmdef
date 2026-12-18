@@ -1,8 +1,17 @@
 {
   "name": "RiseOn.Scene.Samples.Editor",
   "rootNamespace": "RiseOn.Scene.Samples.Editor",
-  "references": ["RiseOn.Scene.Samples", "RiseOn.Scene.Core", "RiseOn.Scene", "UnityEngine.UI"],
-  "includePlatforms": ["Editor"],
-  "defineConstraints": ["ODIN_INSPECTOR"],
+  "references": [
+    "RiseOn.Scene.Samples",
+    "RiseOn.Scene.Core",
+    "RiseOn.Scene",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR_4"
+  ],
   "autoReferenced": true
 }
