@@ -1,10 +1,10 @@
 {
   "name": "com.riseon.scene",
-  "version": "4.0.4",
+  "version": "4.0.5",
   "displayName": "RiseOn Scene",
   "description": "Typed scene loading and coordinated transitions for Unity",
   "unity": "6000.7",
-  "documentationUrl": "https://github.com/riseongamestudio/Scene/blob/v4.0.4/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/Scene/blob/v4.0.5/README.md",
   "author": {
     "name": "RiseOn"
   },

@@ -1,6 +1,8 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 using RiseOn.Core.Editor;
 using UnityEditor;
@@ -45,6 +47,24 @@ namespace RiseOn.Scene.Editor {
             var usages = type == null ? Array.Empty<string>() : CodeRename.Preview(type, removed.Select(name => (name, "__Removed_" + name)).ToArray()).Paths.Where(path => Path.GetFullPath(path) != Path.GetFullPath(SceneBuild.CodePath)).ToArray();
             return new Preview { entries = entries, mapping = Bytes(MappingPath), code = Bytes(SceneBuild.CodePath), callers = callers, removed = usages, renames = renames };
         }
+        private static string RenderMapping(SceneBuild.Entry[] entries) => JsonUtility.ToJson(new Mapping { names = entries.Select(entry => new Name { guid = entry.Guid, name = entry.Name }).ToArray() }, true);
+        // The CLI previews the exact bytes consumed by Generate, including its local rollback receipt.
+        internal static List<FileChange> PreviewGeneration() {
+            var preview = PreviewRenames();
+            if (preview.renames.Length > 0) throw new InvalidOperationException("Scene members were renamed. Preview and refactor callers explicitly before generating the catalog.");
+            if (preview.removed.Length > 0) throw new InvalidOperationException("Remove scene usages before applying:\n" + string.Join("\n", preview.removed));
+            var outputs = new[] {
+                (Path: SceneBuild.CodePath, Bytes: SceneBuild.Encode(SceneBuild.Render(preview.entries))),
+                (Path: SceneBuild.AssemblyPath, Bytes: SceneBuild.Encode(SceneBuild.AssemblySource)),
+                (Path: MappingPath, Bytes: Encoding.UTF8.GetBytes(RenderMapping(preview.entries)))
+            };
+            var files = outputs.Select(file => new FileState { path = Path.GetFullPath(file.Path), before = Bytes(file.Path), after = Convert.ToBase64String(file.Bytes) }).ToArray();
+            var changes = outputs.Where((file, index) => files[index].before != files[index].after)
+                .Select(file => SceneSetupBackend.Change(file.Path, File.Exists(file.Path) ? File.ReadAllBytes(file.Path) : null, file.Bytes)).ToList();
+            if (changes.Count > 0) changes.Add(SceneSetupBackend.Change(CheckpointPath, File.Exists(CheckpointPath) ? File.ReadAllBytes(CheckpointPath) : null,
+                Encoding.UTF8.GetBytes(JsonUtility.ToJson(new Checkpoint { files = files }))));
+            return changes;
+        }
         internal static bool Apply(Preview preview = null) {
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Apply the catalog outside Play mode.");
             var entries = Current();
@@ -56,7 +76,7 @@ namespace RiseOn.Scene.Editor {
             if (SceneBuild.Fingerprint(entries) != SceneBuild.Fingerprint(preview.entries) || Bytes(MappingPath) != preview.mapping || Bytes(SceneBuild.CodePath) != preview.code)
                 throw new InvalidOperationException("Scene preview is stale. Preview again before applying.");
             if (preview.removed.Length > 0) throw new InvalidOperationException("Remove these scene usages before applying:\n" + string.Join("\n", preview.removed));
-            var files = new[] { SceneBuild.CodePath, SceneBuild.Directory + "/RiseOn.Scene.Generated.asmdef", MappingPath }
+            var files = new[] { SceneBuild.CodePath, SceneBuild.AssemblyPath, MappingPath }
                 .Concat(preview.callers?.Paths ?? Array.Empty<string>()).Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).Select(path => new FileState { path = path, before = Bytes(path) }).ToArray();
             var checkpoint = new Checkpoint { files = files };
             AssetDatabase.StartAssetEditing();
@@ -64,8 +84,8 @@ namespace RiseOn.Scene.Editor {
                 if (preview.callers != null) CodeRename.Apply(preview.callers);
                 System.IO.Directory.CreateDirectory(SceneBuild.Directory);
                 SceneBuild.Write(SceneBuild.CodePath, SceneBuild.Render(entries));
-                SceneBuild.Write(SceneBuild.Directory + "/RiseOn.Scene.Generated.asmdef", "{\n  \"name\": \"RiseOn.Scene.Generated\",\n  \"references\": [\"RiseOn.Scene.Core\"],\n  \"defineConstraints\": [\"ODIN_INSPECTOR_4_1\"],\n  \"autoReferenced\": true\n}");
-                File.WriteAllText(MappingPath, JsonUtility.ToJson(new Mapping { names = entries.Select(entry => new Name { guid = entry.Guid, name = entry.Name }).ToArray() }, true));
+                SceneBuild.Write(SceneBuild.AssemblyPath, SceneBuild.AssemblySource);
+                File.WriteAllText(MappingPath, RenderMapping(entries));
                 foreach (var file in files) file.after = Bytes(file.path);
                 if (files.All(file => file.before == file.after)) return false;
                 System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(CheckpointPath));

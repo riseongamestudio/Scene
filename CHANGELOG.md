@@ -2,6 +2,14 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.
 
+## [4.0.5] - 2026-12-20
+
+### Added
+
+- Typed headless Scene settings creation and catalog preview/apply actions, using the official settings persistence and SceneBuild.Generate APIs without dialogs.
+- Exact changed catalog/checkpoint file previews, no-op detection and expected-revision/output checks that include unsaved Build Profile and Scene authoring changes.
+- Managed contract regression tests and a Unity-required official output/hash regression.
+
 ## [4.0.4] - 2026-12-19
 
 ### Changed
