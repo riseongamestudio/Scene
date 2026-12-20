@@ -2,6 +2,12 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.
 
+## [4.0.4] - 2026-12-19
+
+### Changed
+
+- Align the package manifest with the released Unity 6000.7 dependency closure and retain Core setup diagnostics.
+
 ## [4.0.0] - 2026-12-18
 
 - **Breaking:** Unity 6000.7.0f1 is now the minimum supported Editor version.
