@@ -13,3 +13,17 @@ Custom build authors use the same effective list, call SceneBuild.Generate befor
 Read-only validation checks the catalog, Scene order, overrides, durations, prefabs, and mask import/memory policy. It does not scan other packages' Canvases/layers. Boot fields are drawn only through IBootStepEditor in Bootstrap; Scene links to that page.
 
 Preview uses a separate preview scene; Dispose restores the rest pose. Batch mode may not create a SettingsWindow: without captures, report pixel/theme/DPI/narrow-layout verification as unverified.
+
+## Headless setup actions
+
+On Unity 6000.7.0f1 with `ODIN_INSPECTOR_4_1`, discover the typed contracts with `unity command riseon actions --pack scene`. These actions accept only `{}`; unknown fields are rejected. They use the same official Scene APIs as the settings page, without opening UI or displaying dialogs.
+
+| Action | Behavior |
+|---|---|
+| `scene.settings.ensure` | Save current Scene defaults/authoring at `Assets/RiseOn/Scene/Resources/RiseOnSceneSettings.asset` if no persisted settings exist. Existing settings are a no-op; an unrelated asset at the destination blocks creation. Requires a stable request ID. |
+| `scene.catalog.preview` | Read the effective enabled scene list and report files/byte hashes that Generate would change, without generating. |
+| `scene.catalog.apply` | Call `SceneBuild.Generate()` for the current effective enabled scenes. Writes only changed catalog artifacts and returns `noOp` when current. Wait for compilation before building. |
+
+Run `unity command riseon run --action scene.catalog.apply --input '{}' --mode preview --json --result-only`. Preserve the complete returned plan, then submit that serialized plan as `--input` with `--mode apply --expected-revision <revision>`; use `--request-id <stable-id>` for settings creation. Repeat with a new preview whenever the project, active Build Profile, effective scene order/enabled flags, unsaved Scene settings or Play state changes. Apply also checks the displayed file plan, including the Library checkpoint, before writing.
+
+Catalog previews enumerate only actual changed paths: `Scenes.g.cs`, `RiseOn.Scene.Generated.asmdef`, `ProjectSettings/RiseOnSceneNames.json`, and `Library/RiseOn/Scene/Revert.json`. Catalog hashes cover exact output bytes; Unity creates/imports its own `.meta` files. A newly created settings asset is serialized by Unity, so its after hash is unavailable during preview. Catalog generation does not require settings creation, change the build list or activate another profile. Scene renames require explicit symbol refactoring before this action; referenced removals and invalid/duplicate scene identifiers block writes through the existing official validation. Apply reports `stalePlan`, `invalidInput`, `unsupportedMode`, `needsInput` or `writeFailed` when it cannot proceed. Preview validation errors must be resolved before obtaining a plan. Revert remains the existing guarded catalog/caller workflow.

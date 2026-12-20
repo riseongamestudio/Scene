@@ -8,7 +8,11 @@ namespace RiseOn.Scene.Editor {
     [InitializeOnLoad]
     internal static class SceneIssueProviderRegistration {
         static SceneIssueProviderRegistration() {
-            ProviderRegistry.Register(new SceneIssueProvider());
+            Revision.RegisterContext("scene.authoring", SceneSetupBackend.AuthoringRevision);
+            var actions = new List<ICoreAction>();
+            foreach (var id in new[] { SceneSetupAction.Settings, SceneSetupAction.PreviewCatalog, SceneSetupAction.ApplyCatalog })
+                ProviderRegistry.Register<EmptyActionInput>(new SceneSetupAction(id), actions);
+            ProviderRegistry.Register(new SceneIssueProvider(), actions.ToArray());
         }
     }
     /// <summary>Read-only projection of existing validation; repeated subjects are aggregated by rule.</summary>

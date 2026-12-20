@@ -17,6 +17,8 @@ namespace RiseOn.Scene.Editor {
     public static class SceneBuild {
         internal const string Directory = "Assets/RiseOn/Scene/Generated";
         internal const string CodePath = Directory + "/Scenes.g.cs";
+        internal const string AssemblyPath = Directory + "/RiseOn.Scene.Generated.asmdef";
+        internal const string AssemblySource = "{\n  \"name\": \"RiseOn.Scene.Generated\",\n  \"references\": [\"RiseOn.Scene.Core\"],\n  \"defineConstraints\": [\"ODIN_INSPECTOR_4_1\"],\n  \"autoReferenced\": true\n}";
         private static readonly HashSet<string> keywords = new(("__arglist __makeref __reftype __refvalue abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null object operator out override params private protected public readonly ref return sbyte sealed short sizeof stackalloc static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while record required file scoped").Split(' '));
         internal readonly struct Entry {
             internal string Guid { get; }
@@ -69,9 +71,12 @@ namespace RiseOn.Scene.Editor {
             if (!File.Exists(path) || File.ReadAllText(path).TrimStart('\uFEFF') != expected)
                 throw new BuildFailedException("Scene catalog is stale for the actual build scenes. Generate from the effective Build Profile and let Unity compile before building. Custom builds must use this same list.");
         }
-        internal static bool Write(string path, string content) {
+        internal static byte[] Encode(string content) {
             content = content.TrimEnd('\r', '\n').Replace("\r\n", "\n").Replace("\n", "\r\n");
-            var data = new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(content)).ToArray();
+            return new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(content)).ToArray();
+        }
+        internal static bool Write(string path, string content) {
+            var data = Encode(content);
             if (File.Exists(path) && File.ReadAllBytes(path).SequenceEqual(data)) return false;
             File.WriteAllBytes(path, data); return true;
         }
