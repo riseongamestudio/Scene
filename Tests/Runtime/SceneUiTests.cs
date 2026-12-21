@@ -8,6 +8,49 @@ using UnityEngine.UI;
 
 namespace RiseOn.Scene.Tests {
     public sealed class SceneUiTests {
+        [UnityTest] public IEnumerator DefaultFadeHasIntermediateFramesEvenAfterAStall() {
+            var host = SceneHost.Create(new SceneContext(), null);
+            var effect = (PresetSceneEffect)host.effect;
+            try {
+                foreach (var entering in new[] { false, true }) {
+                    var task = entering ? effect.EnterAsync(null, default) : effect.ExitAsync(null, default);
+                    System.Threading.Thread.Sleep(220);
+                    var partialFrames = 0;
+                    var deadline = Time.realtimeSinceStartup + 5;
+                    while (!task.IsCompleted && Time.realtimeSinceStartup < deadline) {
+                        yield return null;
+                        if (effect.Coverage > 0 && effect.Coverage < 1) partialFrames++;
+                    }
+                    Assert.That(task.IsCompletedSuccessfully, Is.True, task.Exception?.ToString());
+                    Assert.That(partialFrames, Is.GreaterThanOrEqualTo(3));
+                    Assert.That(effect.Coverage, Is.EqualTo(entering ? 0f : 1f));
+                }
+            } finally { host.Release(); }
+        }
+        [UnityTest] public IEnumerator SpinnerMovesAtZeroTimeScaleAndStopsDuringAppPause() {
+            var host = SceneHost.Create(new SceneContext { Phase = ScenePhase.PreparingScene }, null);
+            var previous = Time.timeScale;
+            try {
+                var spinner = host.indicator.GetComponentInChildren<SceneSpinner>().transform;
+                Time.timeScale = 0;
+                var start = spinner.localRotation;
+                yield return new WaitForSecondsRealtime(.55f);
+                Assert.That(host.indicator.GetComponent<CanvasGroup>().alpha, Is.GreaterThan(.9f));
+                Assert.That(Quaternion.Angle(start, spinner.localRotation), Is.GreaterThan(1));
+                SceneClock.Pause(true);
+                var paused = spinner.localRotation;
+                yield return null;
+                yield return null;
+                Assert.That(spinner.localRotation, Is.EqualTo(paused));
+                SceneClock.Pause(false);
+                yield return new WaitForSecondsRealtime(.1f);
+                Assert.That(Quaternion.Angle(paused, spinner.localRotation), Is.GreaterThan(1));
+            } finally {
+                SceneClock.Pause(false);
+                Time.timeScale = previous;
+                host.Release();
+            }
+        }
         [UnityTest] public IEnumerator HostKeepsGameEventSystemAndBlocksOnlyThroughRaycaster() {
             var before = Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None);
             var oldOrder = SceneSettings.Current.sortingOrder;

@@ -29,7 +29,6 @@ Scene operations complete in batch mode, with graphics or `-nographics`; effects
 | `com.annulusgames.lit-motion` | 2.0.2 | Automatic, `package.json`, OpenUPM | Unscaled scalar clock, paused while the app is in the background |
 | `com.unity.ugui` | 2.7.0 | Automatic, `package.json`, Unity Registry | Canvas, Graphic, and indicator |
 | `com.unity.modules.screencapture` | 1.0.0 | Unity module, `package.json` | One GPU snapshot for Crossfade |
-| `com.unity.modules.androidjni` | 1.0.0 | Unity module, `package.json` | Read the Android theme |
 | `com.unity.modules.imgui` | 1.0.0 | Unity module, `package.json` | Project Settings |
 
 Automatic installation means Package Manager resolves dependency versions from the project's registries, including when installing by Git URL. Developers install Bootstrap 6.0.2 or newer from the RiseOn registry; developers working on dependencies together can explicitly use file: references in a test project's manifest.
@@ -45,7 +44,7 @@ Developers add these registries and dependency to `Packages/manifest.json`:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.annulusgames", "com.cysharp"] }
   ],
-  "dependencies": { "com.riseon.scene": "4.0.5" }
+  "dependencies": { "com.riseon.scene": "4.0.6" }
 }
 ```
 <!-- /riseon:self-install -->
@@ -62,7 +61,7 @@ A request acquires ownership before its first await; overlapping requests return
 
 Scene's Screen Space Overlay Canvas defaults to sortingOrder **15000**, in the **10000–19999** range, configurable on the Scene page. The [shared convention](https://github.com/riseongamestudio/PackageTemplate/blob/main/CONTRIBUTING.md#sorting-order) belongs to PackageTemplate. The pointer blocker does not replace the input gateway: the app/UI uses Started/Ended to gate polling, Input Actions, and Back. For failures with ReadyForInput=false, acquire an error lock before releasing the transition lock.
 
-Default Fade uses **150 ms** exit, **200 ms** enter, Linear; minimum hold and indicator display are both **0**. After **350 ms** of waiting, the indicator fades in over **100 ms**; readiness starts Enter immediately. Durations are design choices informed by [Material motion tokens](https://m3.material.io/styles/motion/easing-and-duration/tokens-specs); the indicator delay is a UX choice without a benchmark. There is no ETA or timeout-based success.
+Default Fade uses **150 ms** exit and **200 ms** enter with linear easing. The transition clock advances by at most 1/30 second per frame to preserve intermediate frames during a stall. The minimum hold and indicator display are both **0**. After **350 ms** of waiting, a compact progress bar with an inline spinner and percentage fades in over **100 ms**; readiness starts Enter immediately. Durations are design choices informed by [Material motion tokens](https://m3.material.io/styles/motion/easing-and-duration/tokens-specs); the indicator delay is a UX choice without a benchmark. There is no ETA or timeout-based success.
 
 ## Quick start
 

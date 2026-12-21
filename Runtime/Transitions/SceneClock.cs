@@ -28,7 +28,8 @@ namespace RiseOn.Scene {
                     await Awaitable.NextFrameAsync(token);
                     if (frame != Time.frameCount) {
                         frame = Time.frameCount;
-                        if (!Paused && epoch == observed) dispatcher.Update(Time.unscaledDeltaTime);
+                        // A load hitch must not consume an entire fade in the first rendered frame.
+                        if (!Paused && epoch == observed) dispatcher.Update(Mathf.Min(Time.unscaledDeltaTime, 1f / 30f));
                     }
                     observed = epoch;
                     if (visualError != null) throw visualError;

@@ -98,7 +98,7 @@ namespace RiseOn.Scene.Editor {
                     SettingsFocus.Drawn(settings, "transition", GUILayoutUtility.GetLastRect());
                     EditorGUILayout.PropertyField(data.FindProperty("sortingOrder"), new GUIContent("Cover order", "Default 15000 in the recommended 10000–19999 cover band. Editable across the Canvas range -32768–32767."));
                     SettingsFocus.Drawn(settings, "sortingOrder", GUILayoutUtility.GetLastRect());
-                    EditorGUILayout.PropertyField(data.FindProperty("indicator"), new GUIContent("Status View Custom", "Passive uGUI view. Empty uses the built-in light/dark stage label. Appears after 350 ms of waiting, fading for 100 ms."));
+                    EditorGUILayout.PropertyField(data.FindProperty("indicator"), new GUIContent("Status View Custom", "Passive uGUI view. Empty shows a progress bar with a spinner and percentage. Appears after 350 ms of waiting, fading for 100 ms."));
                     SettingsFocus.Drawn(settings, "indicator", GUILayoutUtility.GetLastRect());
                     if (data.ApplyModifiedProperties()) DeferredSave.Request(settings);
                     if (GUILayout.Button("Create effect presets")) {

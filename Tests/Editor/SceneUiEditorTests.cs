@@ -14,28 +14,43 @@ namespace RiseOn.Scene.Editor.Tests {
                 Assert.That(SceneValidator.Issues().Any(issue => issue.Field is "sortingOrder"), Is.EqualTo(!valid));
             } finally { settings.sortingOrder = previous; }
         }
-        [Test] public void DefaultStatusChangesThemeWithoutChangingContentOrCover() {
-            var parent = new GameObject("Status test");
+        [Test] public void DefaultStatusContainsOnlyProgressSpinnerAndPercentage() {
+            var parent = new GameObject("Status test", typeof(RectTransform));
             var indicator = SceneIndicator.Create(parent.transform);
             try {
                 var label = indicator.GetComponentInChildren<Text>();
-                var surface = indicator.GetComponentInChildren<Image>();
-                indicator.Render(SceneRuntime.Snapshot); var text = label.text;
-                indicator.ApplyTheme(false);
-                Assert.That(label.color, Is.EqualTo(Color.black)); Assert.That(surface.color.r, Is.GreaterThan(.9f));
-                indicator.ApplyTheme(true);
-                Assert.That(label.color, Is.EqualTo(Color.white)); Assert.That(surface.color.r, Is.LessThan(.2f));
-                Assert.That(label.text, Is.EqualTo(text));
-                indicator.Render(SceneRuntime.Snapshot);
-                Assert.That(label.color, Is.EqualTo(SceneTheme.IsDark ? Color.white : Color.black));
-                Assert.That(SceneTheme.IsDark, Is.EqualTo(UnityEditor.EditorGUIUtility.isProSkin));
-                Assert.That(indicator.GetComponentsInChildren<Graphic>().All(graphic => !graphic.raycastTarget), Is.True);
+                var bar = indicator.GetComponentInChildren<SceneProgressBar>();
+                var spinner = indicator.GetComponentInChildren<SceneSpinner>();
+                Assert.That(label.transform.parent, Is.EqualTo(bar.transform));
+                Assert.That(spinner.transform.parent, Is.EqualTo(bar.transform));
+                var graphics = indicator.GetComponentsInChildren<Graphic>();
+                Assert.That(graphics.Length, Is.EqualTo(3));
+                Assert.That(graphics.All(graphic => !graphic.raycastTarget), Is.True);
+                var context = new SceneContext { Phase = ScenePhase.PreparingScene, NativePrepareProgress = .68f };
+                indicator.Render(new SceneSnapshot(1, context, null));
+                Assert.That(label.text, Is.EqualTo("68%"));
+                context.Phase = ScenePhase.Activating;
+                context.NativePrepareProgress = 1;
+                indicator.Render(new SceneSnapshot(2, context, null));
+                Assert.That(label.text, Is.EqualTo("100%"));
             } finally { Object.DestroyImmediate(parent); }
         }
-        [TestCase(RuntimePlatform.OSXPlayer)] [TestCase(RuntimePlatform.LinuxPlayer)] [TestCase(RuntimePlatform.WebGLPlayer)] [TestCase((RuntimePlatform)(-1))]
-        public void UnsupportedThemePlatformThrowsInsteadOfInventingLight(RuntimePlatform platform) {
-            var error = Assert.Throws<System.ArgumentOutOfRangeException>(() => SceneTheme.Read(platform));
-            Assert.That(error.Message, Does.Contain("Status View Custom"));
+        [Test] public void ProgressDoesNotRestartBetweenResourceAndNativePreparation() {
+            var parent = new GameObject("Status test", typeof(RectTransform));
+            var indicator = SceneIndicator.Create(parent.transform);
+            try {
+                var label = indicator.GetComponentInChildren<Text>();
+                var context = new SceneContext { Phase = ScenePhase.PreparingResources, ResourceProgress = .8f };
+                indicator.Render(new SceneSnapshot(1, context, null));
+                Assert.That(label.text, Is.EqualTo("40%"));
+                context.ResourceProgress = 1;
+                context.Phase = ScenePhase.PreparingScene;
+                indicator.Render(new SceneSnapshot(2, context, null));
+                Assert.That(label.text, Is.EqualTo("50%"));
+                context.NativePrepareProgress = .5f;
+                indicator.Render(new SceneSnapshot(3, context, null));
+                Assert.That(label.text, Is.EqualTo("75%"));
+            } finally { Object.DestroyImmediate(parent); }
         }
         [Test] public void CustomStatusKeepsItsArt() {
             var root = new GameObject("Custom status", typeof(SceneIndicator));
@@ -44,9 +59,9 @@ namespace RiseOn.Scene.Editor.Tests {
             data.FindProperty("label").objectReferenceValue = child.GetComponent<Text>(); data.ApplyModifiedPropertiesWithoutUndo();
             try {
                 var label = child.GetComponent<Text>(); label.color = Color.magenta;
-                root.GetComponent<SceneIndicator>().ApplyTheme(false);
                 root.GetComponent<SceneIndicator>().Render(SceneRuntime.Snapshot);
                 Assert.That(label.color, Is.EqualTo(Color.magenta));
+                Assert.That(root.GetComponentInChildren<SceneSpinner>(), Is.Null);
             } finally { Object.DestroyImmediate(root); }
         }
     }

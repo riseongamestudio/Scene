@@ -2,6 +2,14 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.
 
+## [4.0.6] - 2026-12-21
+
+### Changed
+
+- Replace the default scene status panel and stage text with a rounded progress bar containing a spinner and percentage. Keep the existing fade, delay, safe area and custom indicator overrides.
+- Limit the transition clock to 1/30 second per frame so a loading stall cannot skip the default fade.
+- Remove platform appearance queries and the native theme plug-in formerly used by the status panel.
+
 ## [4.0.5] - 2026-12-20
 
 ### Added
