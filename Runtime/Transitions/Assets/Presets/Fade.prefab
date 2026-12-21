@@ -104,8 +104,8 @@ MonoBehaviour:
   indicator: {fileID: 0}
   preset: 0
   color: {r: 0, g: 0, b: 0, a: 1}
-  exitSeconds: 0.15
-  enterSeconds: 0.2
+  exitSeconds: 0.3
+  enterSeconds: 0.3
   direction: {x: 1, y: 0}
   maskShader: {fileID: 4800000, guid: 0b9bdb044892db14a9444e2fe6b61950, type: 3}
   mask: {fileID: 0}

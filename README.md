@@ -44,7 +44,7 @@ Developers add these registries and dependency to `Packages/manifest.json`:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.annulusgames", "com.cysharp"] }
   ],
-  "dependencies": { "com.riseon.scene": "4.0.7" }
+  "dependencies": { "com.riseon.scene": "4.0.8" }
 }
 ```
 <!-- /riseon:self-install -->
@@ -61,12 +61,12 @@ A request acquires ownership before its first await; overlapping requests return
 
 Scene's Screen Space Overlay Canvas defaults to sortingOrder **15000**, in the **10000–19999** range, configurable on the Scene page. The [shared convention](https://github.com/riseongamestudio/PackageTemplate/blob/main/CONTRIBUTING.md#sorting-order) belongs to PackageTemplate. The pointer blocker does not replace the input gateway: the app/UI uses Started/Ended to gate polling, Input Actions, and Back. For failures with ReadyForInput=false, acquire an error lock before releasing the transition lock.
 
-Default Fade uses **150 ms** exit and **200 ms** enter with linear easing. The transition clock advances by at most 1/30 second per frame to preserve intermediate frames during a stall. The minimum hold and indicator display are both **0**. After **350 ms** of waiting, a compact progress bar with an inline spinner and percentage fades in over **100 ms**; readiness starts Enter immediately. Durations are design choices informed by [Material motion tokens](https://m3.material.io/styles/motion/easing-and-duration/tokens-specs); the indicator delay is a UX choice without a benchmark. There is no ETA or timeout-based success.
+The default loading screen fades in over **300 ms** and fades out over **300 ms** with linear easing. The clock measures elapsed foreground time from the start of the animation, independently of the load and game time scale. The minimum hold and indicator display are both **0**. After **350 ms** of waiting, a compact progress bar with an inline spinner and percentage fades in over **100 ms**; the destination render barrier precedes reveal. Durations are design choices informed by [Material motion tokens](https://m3.material.io/styles/motion/easing-and-duration/tokens-specs); the indicator delay is a UX choice without a benchmark. There is no ETA or timeout-based success.
 
 ### Loading screen phases
 
-1. **Enter** keeps the current scene intact while the loading screen animates in. A Cover effect reaches its opaque endpoint and presents a frame before notifying Covered. Continuous effects may preload the destination with activation held.
-2. **Stay** waits for the remaining work. For a Cover, preparation, native load and any source unload run under the visible cover. The memory policy controls which scene is unloaded first. There is no extra hold timer.
+1. **Enter** keeps the current scene intact while the loading screen animates in. LoadThenUnload and additive loads prepare the destination in parallel with the animation, with activation held. UnloadThenLoad retains the source through entry and unloads it under the opaque cover.
+2. **Stay** waits for the remaining work. Activation waits for both visual entry and native readiness. There is no extra hold timer.
 3. **Exit** reveals the destination after activation and its first render barrier. Both animations use their configured durations regardless of load speed.
 
 The effect callbacks use the scene's perspective. `ExitAsync` leaves the source during loading-screen entry, and `EnterAsync` reveals the destination during loading-screen exit.
@@ -88,7 +88,7 @@ SceneResult shared = await SceneSdk.LoadAdditive(Scenes.SharedWorld);
 await SceneSdk.Unload(shared.Handle);
 ```
 
-3. Select Effect View Prefab/Status View Prefab and Cover order in Project Settings > RiseOn > Scene (default 15000, recommended cover range 10000–19999; editable within Canvas limits). Drawing-only views use uGUI; default status follows Android/iOS/Windows/Editor appearance, while custom prefabs own their art. Scene creates no EventSystem; the pointer blocker needs the game's EventSystem/module, and the game gates raw input. Default Fade works immediately. Click Create Scene settings to save `Assets/RiseOn/Scene/Resources/RiseOnSceneSettings.asset`. Click Create Scene Boot settings under the Scene owner on the Bootstrap page to save `RiseOnSceneBootSettings.asset` in the same Resources folder. Choose a [preset](Runtime/Transitions/Assets/Presets); **Create effect presets** creates editable project copies in `Assets/RiseOn/Scene/Presets`. Priority is request → directed pair → target → default; pure Unload uses source → default.
+3. Select Effect View Custom/Status View Custom and Cover order in Project Settings > RiseOn > Scene (default 15000, recommended cover range 10000–19999; editable within Canvas limits). Drawing-only views use uGUI; custom status prefabs replace the built-in progress bar. Scene creates no EventSystem; the pointer blocker needs the game's EventSystem/module, and the game gates raw input. Default Fade works immediately. Click Create Scene settings to save `Assets/RiseOn/Scene/Resources/RiseOnSceneSettings.asset`. Click Create Scene Boot settings under the Scene owner on the Bootstrap page to save `RiseOnSceneBootSettings.asset` in the same Resources folder. Choose a [preset](Runtime/Transitions/Assets/Presets); **Create effect presets** creates editable project copies in `Assets/RiseOn/Scene/Presets`. Priority is request → directed pair → target → default; pure Unload uses source → default.
 4. Artists and effect authors read [authoring](Runtime/Transitions/README.md), duplicate a prefab, or import [Custom Effects](Samples~/CustomEffects/README.md) in Package Manager.
 5. Enable the single pair `RiseOn.Scene.SceneSdk.Boot.Load` / `.Activate` in Bootstrap and assign LoadingSceneBinding and BootLoadingExit. Scene owns the scene API, loading, and destination; Bootstrap only coordinates steps and has no separate scene facade/step pair. Home loads under the loading scene, which leaves after readiness. See [Boot](Runtime/Boot/README.md).
 

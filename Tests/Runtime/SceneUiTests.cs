@@ -8,24 +8,37 @@ using UnityEngine.UI;
 
 namespace RiseOn.Scene.Tests {
     public sealed class SceneUiTests {
-        [UnityTest] public IEnumerator DefaultFadeHasIntermediateFramesEvenAfterAStall() {
+        [Test] public void DefaultFadeDrivesCanvasOpacityInBothDirections() {
             var host = SceneHost.Create(new SceneContext(), null);
-            var effect = (PresetSceneEffect)host.effect;
             try {
-                foreach (var entering in new[] { false, true }) {
-                    var task = entering ? effect.EnterAsync(null, default) : effect.ExitAsync(null, default);
-                    System.Threading.Thread.Sleep(220);
-                    var partialFrames = 0;
-                    var deadline = Time.realtimeSinceStartup + 5;
-                    while (!task.IsCompleted && Time.realtimeSinceStartup < deadline) {
-                        yield return null;
-                        if (effect.Coverage > 0 && effect.Coverage < 1) partialFrames++;
-                    }
-                    Assert.That(task.IsCompletedSuccessfully, Is.True, task.Exception?.ToString());
-                    Assert.That(partialFrames, Is.GreaterThanOrEqualTo(3));
-                    Assert.That(effect.Coverage, Is.EqualTo(entering ? 0f : 1f));
+                var effect = (PresetSceneEffect)host.effect;
+                var group = effect.GetComponent<CanvasGroup>();
+                Assert.That(effect.ExitSeconds, Is.EqualTo(.3f));
+                Assert.That(effect.EnterSeconds, Is.EqualTo(.3f));
+                Assert.That(group.alpha, Is.Zero);
+                foreach (var value in new[] { .25f, .5f, .75f, 1f, .75f, .5f, .25f, 0f }) {
+                    effect.Coverage = value;
+                    Assert.That(group.alpha, Is.EqualTo(value));
                 }
             } finally { host.Release(); }
+        }
+        [UnityTest] public IEnumerator FadeCountsUnscaledElapsedTimeWithoutExtendingAStall() {
+            var host = SceneHost.Create(new SceneContext(), null);
+            var effect = (PresetSceneEffect)host.effect;
+            var previous = Time.timeScale;
+            try {
+                Time.timeScale = 0;
+                foreach (var entering in new[] { false, true }) {
+                    var task = entering ? effect.EnterAsync(null, default) : effect.ExitAsync(null, default);
+                    Assert.That(task.IsCompleted, Is.False);
+                    System.Threading.Thread.Sleep(370);
+                    // The next rendered frame must catch up, never replay the stalled interval.
+                    yield return null;
+                    yield return null;
+                    Assert.That(task.IsCompletedSuccessfully, Is.True, task.Exception?.ToString());
+                    Assert.That(effect.Coverage, Is.EqualTo(entering ? 0f : 1f));
+                }
+            } finally { Time.timeScale = previous; host.Release(); }
         }
         [UnityTest] public IEnumerator SpinnerMovesAtZeroTimeScaleAndStopsDuringAppPause() {
             var host = SceneHost.Create(new SceneContext { Phase = ScenePhase.PreparingScene }, null);

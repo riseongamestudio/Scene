@@ -32,7 +32,6 @@ namespace RiseOn.Scene.Tests {
                 hooks.PrepareDestination += (_, _, _) => Task.CompletedTask;
                 SceneSdk.Register(hooks);
                 var transition = SceneSdk.Load(target, Options);
-                while (!transition.IsCompleted && SceneSdk.Snapshot.Phase != ScenePhase.PreparingResources) await Awaitable.NextFrameAsync();
                 var advancedBeforePrepare = SceneSdk.Snapshot.Phase is not ScenePhase.PreparingResources;
                 for (var i = 0; i < 3; i++) await Awaitable.NextFrameAsync();
                 advancedBeforePrepare |= SceneSdk.Snapshot.Phase is not ScenePhase.PreparingResources;
@@ -40,7 +39,7 @@ namespace RiseOn.Scene.Tests {
                 var result = await transition;
                 Assert.That(firstFinished, Is.True);
                 Assert.That(result.Outcome, Is.EqualTo(SceneOutcome.Succeeded));
-                Assert.That(advancedBeforePrepare, Is.False, "Native load advanced while the first accepted Prepare delegate was pending.");
+                Assert.That(advancedBeforePrepare, Is.False, "Native load/Exit advanced while the first accepted Prepare delegate was pending.");
             }
         }
         [UnityTest] public IEnumerator MulticastNotificationMustNotifyRemainingDelegateAfterThrow() { return Run(Test());
@@ -107,7 +106,6 @@ namespace RiseOn.Scene.Tests {
                 SceneSdk.Register(hooks);
                 hooks.PrepareDestination = (_, _, _) => throw new Exception("mutation after Register");
                 var task = SceneSdk.Load(target, Options);
-                while (!task.IsCompleted && order.Count == 0) await Awaitable.NextFrameAsync();
                 Assert.That(SceneSdk.Snapshot.ResourceProgress, Is.EqualTo(.25f));
                 Assert.That(order, Is.EqualTo(new[] { 1 }));
                 gate.SetResult(true);

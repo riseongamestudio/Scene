@@ -2,6 +2,15 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.
 
+## [4.0.8] - 2026-12-21
+
+### Fixed
+
+- Give the default black fade 300 ms in each direction, including the editor preview and the Fade preset. Keep custom prefab durations unchanged.
+- Keep LoadThenUnload and additive preloading concurrent with visual entry. Unity activation stays locked until both entry and native preparation finish. Restore PrepareDestination before Covered and keep the destination render barrier before reveal.
+- Measure fade time from the start of each animation. Count elapsed foreground time even on slow frames, without a frame-rate cap or a minimum hold.
+- Verify activation at the native 0.9 preparation gate, source lifetime, delayed first render, and the first frame after an artificial stall.
+
 ## [4.0.7] - 2026-12-21
 
 ### Fixed

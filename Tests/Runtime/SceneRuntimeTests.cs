@@ -71,65 +71,72 @@ namespace RiseOn.Scene.Tests {
                 var result = await SceneSdk.Load(target, Options);
                 Assert.That(result.Outcome, Is.EqualTo(SceneOutcome.Succeeded)); Assert.That(result.Handle, Is.EqualTo(SceneSdk.Current)); Assert.That(previous.IsLoaded, Is.False);
                 Assert.That(SceneManager.GetActiveScene().handle.GetRawData(), Is.EqualTo(result.Handle.Value));
-                Assert.That(events, Is.EqualTo(new[] { "Started", "Covered", "Prepare", "Unloaded", "Ended" }));
+                Assert.That(events, Is.EqualTo(new[] { "Started", "Prepare", "Covered", "Unloaded", "Ended" }));
             }
         }
-        [UnityTest] public IEnumerator CoverKeepsSourceUntilRenderedAndWaitsForDestinationBeforeReveal() { return Run(Test());
+        [UnityTest] public IEnumerator ParallelPreloadWaitsForEntryAndRevealWaitsForDestinationFrame() { return Run(Test());
             static async Task Test() {
                 var sourceScene = SceneManager.GetActiveScene();
-                var stay = new TaskCompletionSource<bool>();
+                var destinationFrame = new TaskCompletionSource<bool>();
                 var rendered = false;
-                var reachedStay = false;
-                var revealed = false;
-                var destinationRendered = false;
-                SceneNative.frameBarrier = async () => {
-                    await Awaitable.NextFrameAsync();
-                    if (SceneSdk.Snapshot.Phase == ScenePhase.Exiting) rendered = true;
-                    if (SceneSdk.Snapshot.Phase == ScenePhase.Rendering) destinationRendered = true;
-                };
-                SceneSdk.Register(new SceneHooks {
-                    PrepareDestination = async (_, _, _) => {
-                        Assert.That(rendered, Is.True);
-                        Assert.That(sourceScene.isLoaded, Is.True);
-                        reachedStay = true;
-                        await stay.Task;
-                    }
-                });
+                var revealing = false;
                 ProbeEffect.exitGate = new TaskCompletionSource<bool>();
-                ProbeEffect.entering = context => {
-                    Assert.That(context.TargetHandle.IsLoaded && destinationRendered, Is.True);
-                    revealed = true;
+                SceneNative.frameBarrier = async () => {
+                    if (SceneSdk.Snapshot.Phase == ScenePhase.Rendering) {
+                        await destinationFrame.Task;
+                        await Awaitable.NextFrameAsync();
+                        rendered = true;
+                    }
                 };
-                var task = SceneSdk.Load(target, new SceneOptions { Transition = prefab, MemoryPolicy = SceneMemoryPolicy.UnloadThenLoad });
+                ProbeEffect.entering = context => {
+                    Assert.That(rendered && context.TargetHandle.IsLoaded, Is.True);
+                    revealing = true;
+                };
+                var task = SceneSdk.Load(target, Options);
+                var flags = System.Reflection.BindingFlags.NonPublic;
+                var owner = typeof(SceneRuntime).GetField("work", flags | System.Reflection.BindingFlags.Static).GetValue(null);
+                var native = (SceneNativeLoad)owner.GetType().GetField("load", flags | System.Reflection.BindingFlags.Instance).GetValue(owner);
+                try {
+                    var deadline = Time.realtimeSinceStartup + 10;
+                    while (native.operation.progress < .9f && Time.realtimeSinceStartup < deadline) await Awaitable.NextFrameAsync();
+                    Assert.That(native.operation.progress, Is.GreaterThanOrEqualTo(.9f));
+                    Assert.That(native.operation.allowSceneActivation, Is.False);
+                    Assert.That(SceneSdk.Snapshot.Phase, Is.EqualTo(ScenePhase.Exiting));
+                    Assert.That(sourceScene.isLoaded && SceneManager.GetActiveScene() == sourceScene, Is.True);
+                    Assert.That(SceneManager.GetSceneByPath("Assets/SceneTests/Target.unity").isLoaded, Is.False);
+                    ProbeEffect.exitGate.SetResult(true);
+                    while (!task.IsCompleted && SceneSdk.Snapshot.Phase != ScenePhase.Rendering) await Awaitable.NextFrameAsync();
+                    Assert.That(SceneSdk.Current.Id, Is.EqualTo(target));
+                    Assert.That(SceneSdk.Current.IsLoaded, Is.True);
+                    Assert.That(revealing, Is.False);
+                } finally {
+                    ProbeEffect.exitGate.TrySetResult(true);
+                    destinationFrame.TrySetResult(true);
+                }
+                var result = await task;
+                Assert.That(result.Outcome, Is.EqualTo(SceneOutcome.Succeeded), result.Exception?.ToString());
+                Assert.That(revealing, Is.True);
+            }
+        }
+        [UnityTest] public IEnumerator UnloadFirstKeepsSourceUntilEntryAndWaitsForTargetBeforeReveal() { return Run(Test());
+            static async Task Test() {
+                var sourceScene = SceneManager.GetActiveScene();
+                ProbeEffect.exitGate = new TaskCompletionSource<bool>();
+                var options = new SceneOptions { Transition = prefab, MemoryPolicy = SceneMemoryPolicy.UnloadThenLoad };
+                var events = new List<string>();
+                SceneSdk.Register(new SceneHooks {
+                    Covered = _ => { Assert.That(sourceScene.isLoaded, Is.True); events.Add("Covered"); },
+                    SourceUnloaded = (_, _) => events.Add("Unloaded")
+                });
+                ProbeEffect.entering = context => { Assert.That(context.TargetHandle.IsLoaded, Is.True); events.Add("Reveal"); };
+                var task = SceneSdk.Load(target, options);
                 await Awaitable.NextFrameAsync();
                 Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(sourceScene));
-                Assert.That(reachedStay || rendered || revealed, Is.False);
-                ProbeEffect.exitGate.SetResult(true);
-                while (!task.IsCompleted && !reachedStay) await Awaitable.NextFrameAsync();
-                Assert.That(reachedStay, Is.True);
-                await Awaitable.NextFrameAsync();
-                Assert.That(revealed, Is.False);
-                stay.SetResult(true);
-                var result = await task;
-                Assert.That(result.Outcome, Is.EqualTo(SceneOutcome.Succeeded), result.Exception?.ToString());
-                Assert.That(revealed, Is.True);
-            }
-        }
-        [UnityTest] public IEnumerator ParallelNativeLoadCannotActivateDuringVisualEntry() { return Run(Test());
-            static async Task Test() {
-                ProbeEffect.continuous = true;
-                ProbeEffect.exitGate = new TaskCompletionSource<bool>();
-                var sourceScene = SceneManager.GetActiveScene();
-                var task = SceneSdk.Load(target, Options);
-                var until = Time.realtimeSinceStartup + .35f;
-                while (Time.realtimeSinceStartup < until) await Awaitable.NextFrameAsync();
-                Assert.That(task.IsCompleted, Is.False);
-                Assert.That(sourceScene.isLoaded && SceneManager.GetActiveScene() == sourceScene, Is.True);
-                Assert.That(SceneManager.GetSceneByPath("Assets/SceneTests/Target.unity").isLoaded, Is.False);
+                Assert.That(events, Is.Empty);
                 ProbeEffect.exitGate.SetResult(true);
                 var result = await task;
                 Assert.That(result.Outcome, Is.EqualTo(SceneOutcome.Succeeded), result.Exception?.ToString());
-                Assert.That(result.Handle.IsLoaded, Is.True);
+                Assert.That(events, Is.EqualTo(new[] { "Covered", "Unloaded", "Reveal" }));
             }
         }
         [UnityTest] public IEnumerator BusyIsImmediateAndDoesNotMutateSnapshot() { return Run(Test());
@@ -166,7 +173,6 @@ namespace RiseOn.Scene.Tests {
                 SceneSdk.Register(new SceneHooks { PrepareDestination = async (_, _, progress) => { order.Add(1); progress.Report(.5f); await gate.Task; order.Add(2); } });
                 SceneSdk.Register(new SceneHooks { PrepareDestination = (_, _, _) => { order.Add(3); return Task.CompletedTask; } });
                 var count = SceneManager.sceneCount; var task = SceneSdk.Load(target, Options);
-                while (!task.IsCompleted && order.Count == 0) await Awaitable.NextFrameAsync();
                 Assert.That(SceneSdk.Snapshot.ResourceProgress, Is.EqualTo(.25f)); Assert.That(SceneManager.sceneCount, Is.EqualTo(count)); Assert.That(order, Is.EqualTo(new[] { 1 }));
                 gate.SetResult(true); Assert.That((await task).Outcome, Is.EqualTo(SceneOutcome.Succeeded)); Assert.That(order, Is.EqualTo(new[] { 1, 2, 3 }));
             }
@@ -185,7 +191,7 @@ namespace RiseOn.Scene.Tests {
                 var result = await SceneSdk.Load(target, Options, token.Token); Assert.That(result.Outcome, Is.EqualTo(SceneOutcome.Canceled)); Assert.That(started, Is.False); Assert.That(SceneManager.sceneCount, Is.EqualTo(count));
             }
         }
-        [UnityTest] public IEnumerator CancellationAtCoveredPreventsLoadingAndRestoresSource() { return Run(Test());
+        [UnityTest] public IEnumerator CancellationAtCoveredDrainsGateAndRestoresSource() { return Run(Test());
             static async Task Test() {
                 using var token = new CancellationTokenSource(); SceneSdk.Register(new SceneHooks { Covered = _ => token.Cancel() });
                 var result = await SceneSdk.Load(target, Options, token.Token); Assert.That(result.Outcome, Is.EqualTo(SceneOutcome.Canceled)); Assert.That(result.ReadyForInput, Is.True);
@@ -312,7 +318,6 @@ namespace RiseOn.Scene.Tests {
                 var gate = new TaskCompletionSource<bool>();
                 SceneSdk.Register(new SceneHooks { PrepareDestination = async (_, _, progress) => { progress.Report(.25f); progress.Report(.25f); await gate.Task; } });
                 var task = SceneSdk.Load(target, Options);
-                while (!task.IsCompleted && SceneSdk.Snapshot.Phase != ScenePhase.PreparingResources) await Awaitable.NextFrameAsync();
                 var snapshot = SceneSdk.Snapshot;
                 for (var i = 0; i < 4; i++) await Awaitable.NextFrameAsync();
                 Assert.That(SceneSdk.Snapshot, Is.SameAs(snapshot));
@@ -343,7 +348,6 @@ namespace RiseOn.Scene.Tests {
                 Assert.That(host.canvas.sortingOrder, Is.EqualTo(15000));
                 var indicator = host.indicator.GetComponent<CanvasGroup>();
                 Assert.That(indicator.alpha, Is.EqualTo(0));
-                while (!task.IsCompleted && SceneSdk.Snapshot.Phase != ScenePhase.PreparingResources) await Awaitable.NextFrameAsync();
                 var until = Time.realtimeSinceStartup + .55f;
                 while (Time.realtimeSinceStartup < until) await Awaitable.NextFrameAsync();
                 Assert.That(indicator.alpha, Is.GreaterThan(.9f));

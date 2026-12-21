@@ -22,7 +22,8 @@ namespace RiseOn.Scene.Editor {
                     data.FindProperty("preset").enumValueIndex = (int)preset;
                     data.FindProperty("maskShader").objectReferenceValue = shader;
                     if (preset is ScenePreset.Dissolve) data.FindProperty("mask").objectReferenceValue = noise;
-                    if (preset is ScenePreset.Wipe or ScenePreset.Iris or ScenePreset.Slide) { data.FindProperty("exitSeconds").floatValue = .2f; data.FindProperty("enterSeconds").floatValue = .25f; }
+                    if (preset is ScenePreset.Crossfade or ScenePreset.Dissolve) { data.FindProperty("exitSeconds").floatValue = .15f; data.FindProperty("enterSeconds").floatValue = .2f; }
+                    else if (preset is ScenePreset.Wipe or ScenePreset.Iris or ScenePreset.Slide) { data.FindProperty("exitSeconds").floatValue = .2f; data.FindProperty("enterSeconds").floatValue = .25f; }
                     data.ApplyModifiedPropertiesWithoutUndo(); effect.SetupEditor(); UnityEditor.PrefabUtility.SaveAsPrefabAsset(root, path);
                 } finally { UnityEngine.Object.DestroyImmediate(root); }
             }

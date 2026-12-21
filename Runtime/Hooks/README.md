@@ -12,8 +12,6 @@ Package/app authors reset state/subscriptions at SubsystemRegistration, call Sce
 | SourceUnloaded | Release acquisition of the exact source instance after native unload completes, including explicit Unload |
 | TransitionEnded | Release unaccepted target acquisition; transfer to an error lock if !ReadyForInput; release the exact transition lease |
 
-With a Cover effect, Covered runs after an opaque frame has been presented and before PrepareDestination. Continuous effects prepare without a Covered event.
-
 Prepare runs sequentially in registration order and subscriber order within each multicast delegate; fractions are averaged, with unfinished work at 0. Finish asset work before the native activation gate to avoid blocking the queue on itself. Do not await another Scene request inside a hook. Reporters live only for their delegate invocation.
 
 Notification invoke every subscriber and aggregate exceptions. Started/Covered failures prevent destructive work; SourceUnloaded failures still record that the source is gone and continue settling. Ended invokes all owners for cleanup. Async void is not a gate.

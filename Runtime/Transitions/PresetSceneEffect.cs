@@ -12,8 +12,8 @@ namespace RiseOn.Scene {
     public class PresetSceneEffect : SceneTransition {
         [SerializeField] protected ScenePreset preset;
         [SerializeField] protected Color color = Color.black;
-        [SerializeField] protected float exitSeconds = .15f;
-        [SerializeField] protected float enterSeconds = .2f;
+        [SerializeField] protected float exitSeconds = .3f;
+        [SerializeField] protected float enterSeconds = .3f;
         [SerializeField] protected Vector2 direction = Vector2.right;
         [SerializeField] protected Shader maskShader;
         [SerializeField] protected Texture2D mask;

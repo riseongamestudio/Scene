@@ -150,13 +150,9 @@ namespace RiseOn.Scene {
                     }
                     additives.Remove(owner.context.Source);
                 } else {
-                    // Enter the loading presentation while the current scene is still intact.
-                    // Cover effects own the entire viewport before any destination work begins.
-                    var cover = owner.host.effect.Kind is SceneTransitionKind.Cover;
-                    if (cover) await Exit(owner, owner.token);
-                    owner.token.ThrowIfCancellationRequested();
                     await Prepare(owner);
                     if (owner.policy is SceneMemoryPolicy.UnloadThenLoad && owner.context.Operation is not SceneOperation.LoadAdditive) {
+                        await Exit(owner, owner.token);
                         owner.token.ThrowIfCancellationRequested(); owner.committed = true;
                         // The persistent host is in DontDestroyOnLoad; a carrier prevents unloading Unity's last ordinary scene.
                         var carrier = SceneManager.CreateScene("Scene carrier");
@@ -168,10 +164,10 @@ namespace RiseOn.Scene {
                                 await SceneNative.Unload(new SceneHandle(carrier, default));
                         }
                     } else {
+                        // Preload in parallel, but keep Unity's activation gate closed for the
+                        // entire visual entry, even when native preparation finishes first.
                         StartNative(owner);
-                        // Continuous effects can overlap native loading. Activation stays gated
-                        // even when Unity reaches 0.9 before the effect reaches its endpoint.
-                        if (!cover) await Exit(owner, owner.token);
+                        await Exit(owner, owner.token);
                         await Prepared(owner);
                         owner.token.ThrowIfCancellationRequested();
                         await Activate(owner);
@@ -207,11 +203,6 @@ namespace RiseOn.Scene {
             EnsureEffect(owner);
             if (owner.host.effect.Kind is SceneTransitionKind.Cover) {
                 if (!owner.host.effect.IsCovered) throw new InvalidOperationException("Cover Exit completed without a sealed visual endpoint.");
-                // Submit the opaque endpoint before hooks, unloading or native work can stall rendering.
-                await SceneNative.frameBarrier();
-                token.ThrowIfCancellationRequested();
-                EnsureEffect(owner);
-                if (!owner.host.effect.IsCovered) throw new InvalidOperationException("The transition lost coverage before presentation.");
                 Phase(owner, ScenePhase.Covered);
                 var error = hooks.NotifyCovered(owner.context);
                 if (error != null) throw error;

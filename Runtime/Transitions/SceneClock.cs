@@ -11,6 +11,7 @@ namespace RiseOn.Scene {
         // LitMotion retains each dispatcher's storage in its global registry; reuse one bounded storage across transitions.
         private static readonly ManualMotionDispatcher dispatcher = new();
         private static int running, frame = -1;
+        private static double lastTick;
         internal static void Pause(bool paused) { if (Paused != paused) epoch++; Paused = paused; }
         internal static async Task Animate(MonoBehaviour owner, float from, float to, float seconds, Action<float> apply, CancellationToken token) {
             if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0) throw new ArgumentOutOfRangeException(nameof(seconds));
@@ -19,7 +20,9 @@ namespace RiseOn.Scene {
             Exception visualError = null;
             var motion = LMotion.Create(from, to, seconds).WithScheduler(dispatcher.Scheduler)
                 .WithOnComplete(() => completed = true).Bind(value => { try { apply(value); } catch (Exception error) { visualError = error; } });
-            running++;
+            // Start at the visual request, not the beginning of a frame that may already
+            // have spent time scheduling a native load. Count all elapsed foreground time.
+            if (running++ == 0) lastTick = Time.realtimeSinceStartupAsDouble;
             try {
                 dispatcher.Update(0);
                 while (motion.IsActive()) {
@@ -28,8 +31,10 @@ namespace RiseOn.Scene {
                     await Awaitable.NextFrameAsync(token);
                     if (frame != Time.frameCount) {
                         frame = Time.frameCount;
-                        // A load hitch must not consume an entire fade in the first rendered frame.
-                        if (!Paused && epoch == observed) dispatcher.Update(Mathf.Min(Time.unscaledDeltaTime, 1f / 30f));
+                        var now = Time.realtimeSinceStartupAsDouble;
+                        var delta = Math.Max(0, now - lastTick);
+                        lastTick = now;
+                        if (!Paused && epoch == observed) dispatcher.Update((float)delta);
                     }
                     observed = epoch;
                     if (visualError != null) throw visualError;
