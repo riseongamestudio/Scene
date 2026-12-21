@@ -2,6 +2,14 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.
 
+## [4.0.7] - 2026-12-21
+
+### Fixed
+
+- Present the fully opaque cover before destination preparation, native loading or source unload. A fast load cannot shorten either animation. Only the hold depends on readiness.
+- For Cover effects, the Covered notification now precedes PrepareDestination. Continuous effects can still load in parallel with activation held until the entry animation finishes.
+- Add PlayMode coverage for a delayed entry, a blocked preparation step, parallel loading and a rendered destination before reveal.
+
 ## [4.0.6] - 2026-12-21
 
 ### Changed

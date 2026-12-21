@@ -44,7 +44,7 @@ Developers add these registries and dependency to `Packages/manifest.json`:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.annulusgames", "com.cysharp"] }
   ],
-  "dependencies": { "com.riseon.scene": "4.0.6" }
+  "dependencies": { "com.riseon.scene": "4.0.7" }
 }
 ```
 <!-- /riseon:self-install -->
@@ -62,6 +62,14 @@ A request acquires ownership before its first await; overlapping requests return
 Scene's Screen Space Overlay Canvas defaults to sortingOrder **15000**, in the **10000–19999** range, configurable on the Scene page. The [shared convention](https://github.com/riseongamestudio/PackageTemplate/blob/main/CONTRIBUTING.md#sorting-order) belongs to PackageTemplate. The pointer blocker does not replace the input gateway: the app/UI uses Started/Ended to gate polling, Input Actions, and Back. For failures with ReadyForInput=false, acquire an error lock before releasing the transition lock.
 
 Default Fade uses **150 ms** exit and **200 ms** enter with linear easing. The transition clock advances by at most 1/30 second per frame to preserve intermediate frames during a stall. The minimum hold and indicator display are both **0**. After **350 ms** of waiting, a compact progress bar with an inline spinner and percentage fades in over **100 ms**; readiness starts Enter immediately. Durations are design choices informed by [Material motion tokens](https://m3.material.io/styles/motion/easing-and-duration/tokens-specs); the indicator delay is a UX choice without a benchmark. There is no ETA or timeout-based success.
+
+### Loading screen phases
+
+1. **Enter** keeps the current scene intact while the loading screen animates in. A Cover effect reaches its opaque endpoint and presents a frame before notifying Covered. Continuous effects may preload the destination with activation held.
+2. **Stay** waits for the remaining work. For a Cover, preparation, native load and any source unload run under the visible cover. The memory policy controls which scene is unloaded first. There is no extra hold timer.
+3. **Exit** reveals the destination after activation and its first render barrier. Both animations use their configured durations regardless of load speed.
+
+The effect callbacks use the scene's perspective. `ExitAsync` leaves the source during loading-screen entry, and `EnterAsync` reveals the destination during loading-screen exit.
 
 ## Quick start
 
