@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Cysharp.Threading.Tasks;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -416,8 +417,8 @@ namespace RiseOn.Scene.Tests {
             internal PendingStartup() { settings.Stages.Add(new("Decision", "Waiting for decision")); }
             public override RiseOn.Bootstrap.BootStepSettings CreateDefaults() { return settings; }
             public override void Declare(RiseOn.Bootstrap.BootDeclaration declaration) { declaration.Stages<PendingStage>(); }
-            public override Task<RiseOn.Bootstrap.BootResult> ExecuteAsync(RiseOn.Bootstrap.BootContext context, CancellationToken token) {
-                context.Begin(PendingStage.Decision); return decision.Task;
+            public override UniTask<RiseOn.Bootstrap.BootResult> ExecuteAsync(RiseOn.Bootstrap.BootContext context, CancellationToken token) {
+                context.Begin(PendingStage.Decision); return decision.Task.AsUniTask();
             }
         }
         [UnityTest] public IEnumerator RealBootHandoffWaitsForPendingStartupDecision() { return Run(Test());
@@ -428,17 +429,17 @@ namespace RiseOn.Scene.Tests {
                 using var harness = new BootHarness(null, new[] { Schedule(SceneSdk.Boot.Activate), pending.CreateDefaults(), Schedule(SceneSdk.Boot.Load) }, SceneSdk.Boot.Activate, pending, SceneSdk.Boot.Load);
                 harness.Start();
                 var deadline = Time.realtimeSinceStartup + 10;
-                while (!SceneSdk.Boot.Load.WhenReady().IsCompleted && Time.realtimeSinceStartup < deadline) { harness.Tick(); await Awaitable.NextFrameAsync(); }
-                Assert.That(SceneSdk.Boot.Load.WhenReady().IsCompleted, Is.True);
+                while (SceneSdk.Boot.Load.Result == null && Time.realtimeSinceStartup < deadline) { harness.Tick(); await Awaitable.NextFrameAsync(); }
+                Assert.That(SceneSdk.Boot.Load.Result, Is.Not.Null);
                 for (var i = 0; i < 5; i++) { harness.Tick(); await Awaitable.NextFrameAsync(); }
                 Assert.That(SceneSdk.Current.Id, Is.EqualTo(source));
-                Assert.That(SceneSdk.Boot.Activate.WhenReady().IsCompleted, Is.False);
+                Assert.That(SceneSdk.Boot.Activate.Result, Is.Null);
                 Assert.That(harness.Completed.IsCompleted, Is.False);
                 pending.decision.SetResult(RiseOn.Bootstrap.BootResult.Succeeded());
                 deadline = Time.realtimeSinceStartup + 10;
                 while (!harness.Completed.IsCompleted && Time.realtimeSinceStartup < deadline) { harness.Tick(); await Awaitable.NextFrameAsync(); }
                 Assert.That(harness.Completed.IsCompleted, Is.True);
-                Assert.That(SceneSdk.Boot.Activate.WhenReady().Result.Outcome, Is.EqualTo(RiseOn.Bootstrap.BootOutcome.Succeeded));
+                Assert.That(SceneSdk.Boot.Activate.Result.Outcome, Is.EqualTo(RiseOn.Bootstrap.BootOutcome.Succeeded));
                 Assert.That(SceneSdk.Current.Id, Is.EqualTo(target)); Assert.That(SceneSdk.IsTransitioning, Is.False);
 
 
