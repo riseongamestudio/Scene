@@ -126,7 +126,7 @@ namespace RiseOn.Scene.Editor.Tests {
         [Test] public void SettingsPageOpeningIsReadOnly() {
             var before = AssetDatabase.GetAllAssetPaths().Where(path => path.StartsWith("Assets/")).OrderBy(path => path).ToArray();
             var provider = new SceneSettingsProvider(); Assert.That(provider.settingsPath, Is.EqualTo("Project/RiseOn/Scene"));
-            var settings = SceneSettings.Current; Assert.That(AssetDatabase.Contains(settings), Is.False);
+            var settings = SceneSettings.Current; Assume.That(AssetDatabase.Contains(settings), Is.False, "Needs a project without saved scene settings.");
             Assert.That(AssetDatabase.GetAllAssetPaths().Where(path => path.StartsWith("Assets/")).OrderBy(path => path), Is.EqualTo(before));
         }
         [Test] public void OverridePrecedenceIsDirectedAndUnloadUsesSource() {
@@ -164,7 +164,7 @@ namespace RiseOn.Scene.Editor.Tests {
         [Test] public void EditingGlobalBuildListIsOneUndo() {
             var before = EditorBuildSettings.scenes.Select(scene => scene.path).ToArray();
             try {
-                new SceneSettingsProvider().SetScenes(EditorBuildSettings.scenes.Reverse().ToArray()); Undo.FlushUndoRecordObjects();
+                Undo.IncrementCurrentGroup(); new SceneSettingsProvider().SetScenes(EditorBuildSettings.scenes.Reverse().ToArray()); Undo.FlushUndoRecordObjects();
                 Assert.That(EditorBuildSettings.scenes.Select(scene => scene.path), Is.EqualTo(before.Reverse()));
                 Undo.PerformUndo(); Assert.That(EditorBuildSettings.scenes.Select(scene => scene.path), Is.EqualTo(before));
             } finally { EditorBuildSettings.scenes = before.Select(path => new EditorBuildSettingsScene(path, true)).ToArray(); SceneBuild.Generate(); }
