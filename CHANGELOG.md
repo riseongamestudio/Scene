@@ -2,7 +2,7 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.
 
-## [Unreleased]
+## [5.0.0] - 2026-12-23
 
 - **Breaking:** the settings fields "Effect View Custom" and "Status View Custom" are now "Custom Effect View" (`customEffectView`) and "Custom Status View" (`customStatusView`); assign them again.
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
