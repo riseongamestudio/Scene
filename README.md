@@ -49,7 +49,7 @@ Developers add these registries and dependency to `Packages/manifest.json`:
 ```
 <!-- /riseon:self-install -->
 
-Install from the registry using the configuration above. Git URL: `https://github.com/riseongamestudio/Scene.git`; local: `"com.riseon.scene": "file:D:/Unity/Projects/Scene"`. Git installations still resolve versioned dependencies from the registry; indirect RiseOn dependencies include Serialization and Core.LitMotion. Release maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Scene/blob/main/CONTRIBUTING.md).
+Install from the registry using the configuration above. Git URL: `https://github.com/riseongamestudio/Scene.git`; local: `"com.riseon.scene": "file:<checkout folder>/Scene"`. Git installations still resolve versioned dependencies from the registry; indirect RiseOn dependencies include Serialization and Core.LitMotion. Release maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Scene/blob/main/CONTRIBUTING.md).
 
 ## Overview
 
