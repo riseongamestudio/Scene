@@ -83,9 +83,7 @@ namespace RiseOn.Scene.Editor {
             }
             try { SceneBuild.Entries(SceneBuild.Effective.Where(scene => scene.enabled).Select(scene => scene.path)); }
             catch (Exception error) { EditorGUILayout.HelpBox(error.Message, MessageType.Error); if (GUILayout.Button("Open Build Profiles")) OpenProfiles(); }
-            using (var section = new Section("Bootstrap", "Scene owns its two Boot steps. Configure them on Bootstrap.")) {
-                if (GUILayout.Button("Open Bootstrap")) { RiseOn.Bootstrap.Editor.BootSettingsNavigation.Open(SceneSdk.Boot.Load); GUIUtility.ExitGUI(); }
-            }
+            RiseOn.Bootstrap.Editor.BootSettingsNavigation.DrawLink(SceneSdk.Boot.Load);
             if (!AssetDatabase.Contains(settings)) {
                 EditorGUILayout.HelpBox("Defaults work without an asset. Create project settings to save your effects and overrides.", MessageType.Info);
                 if (GUILayout.Button("Create Scene settings")) SaveSettings(settings, SceneSettings.ResourcePath);

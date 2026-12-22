@@ -5,6 +5,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Deve
 ## [Unreleased]
 
 - **Breaking:** `SceneTransition.ExitAsync` is `CoverAsync` and `EnterAsync` is `RevealAsync`, named for what the loading screen does.
+- The link to Bootstrap is the shared one, in the same place on every settings page.
 
 ## [4.0.8] - 2026-12-21
 
