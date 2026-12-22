@@ -82,13 +82,21 @@ An effect implements two callbacks: `CoverAsync` runs the Enter phase and `Revea
 If Current or an additive handle is removed outside the SDK, requests fail with `SceneCode.NotReady`, and a message naming the GUID and exact handle, before Started/native work. Developers fix the scene call flow; the package retains ownership to expose the error and does not adopt another active scene or load a replacement.
 
 ```csharp
+using Cysharp.Threading.Tasks;
 using RiseOn.Scene;
+using RiseOn.Scene.Generated;
+using UnityEngine;
 
-var result = await SceneSdk.LoadAsync(Scenes.Gameplay);
-if (!result.IsSuccess) { Debug.LogWarning(result); return; }
-await SceneSdk.ReloadAsync();
-var shared = await SceneSdk.LoadAdditiveAsync(Scenes.SharedWorld);
-if (shared.IsSuccess) await SceneSdk.UnloadAsync(shared.Value);
+public sealed class Flow  {
+    // Scenes.Gameplay and Scenes.SharedWorld are generated from scenes of those names in your scene catalog.
+    public static async UniTask PlayAsync() {
+        var result = await SceneSdk.LoadAsync(Scenes.Gameplay);
+        if (!result.IsSuccess) { Debug.LogWarning(result); return; }
+        await SceneSdk.ReloadAsync();
+        var shared = await SceneSdk.LoadAdditiveAsync(Scenes.SharedWorld);
+        if (shared.IsSuccess) await SceneSdk.UnloadAsync(shared.Value);
+    }
+}
 ```
 
 3. Select Custom Effect View/Custom Status View and Cover order in Project Settings > RiseOn > Scene (default 15000, recommended cover range 10000–19999; editable within Canvas limits). Drawing-only views use uGUI; custom status prefabs replace the built-in progress bar. Scene creates no EventSystem; the pointer blocker needs the game's EventSystem/module, and the game gates raw input. Default Fade works immediately. Click Create Scene settings to save `Assets/RiseOn/Scene/Resources/RiseOnSceneSettings.asset`. Click Create Scene Boot settings under the Scene owner on the Bootstrap page to save `RiseOnSceneBootSettings.asset` in the same Resources folder. Choose a [preset](Runtime/Transitions/Assets/Presets); **Create effect presets** creates editable project copies in `Assets/RiseOn/Scene/Presets`. Priority is request → directed pair → target → default; pure Unload uses source → default.
