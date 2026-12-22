@@ -19,37 +19,40 @@ Scene operations complete in batch mode, with graphics or `-nographics`; effects
 
 ## Requirements
 
-| Dependency | Version | Installation | Purpose |
-|---|---|---|---|
-| Unity | 6000.7.0f1 | Unity Hub | Build Profile, additive scene API, and frame barrier |
-| Odin Inspector | Licensed SDK | Install manually from the Asset Store | Required by every RiseOn assembly; only Requirements diagnostics compile without it |
-| `com.riseon.core` | 8.0.0 | Automatic, `package.json`, RiseOn registry | Settings controls, Undo, deferred save, and CodeRename |
-| `com.riseon.transition` | 2.0.2 | Automatic, `package.json`, RiseOn registry | Graph authoring, rest pose, mixer, and Slide Offset |
-| `com.riseon.bootstrap` | 6.0.2 | Automatic, `package.json`, RiseOn registry | Assembly facade and two Boot steps |
-| `com.annulusgames.lit-motion` | 2.0.2 | Automatic, `package.json`, OpenUPM | Unscaled scalar clock, paused while the app is in the background |
-| `com.unity.ugui` | 2.7.0 | Automatic, `package.json`, Unity Registry | Canvas, Graphic, and indicator |
-| `com.unity.modules.screencapture` | 1.0.0 | Unity module, `package.json` | One GPU snapshot for Crossfade |
-| `com.unity.modules.imgui` | 1.0.0 | Unity module, `package.json` | Project Settings |
-
-Automatic installation means Package Manager resolves dependency versions from the project's registries, including when installing by Git URL. Developers install Bootstrap 6.0.2 or newer from the RiseOn registry; developers working on dependencies together can explicitly use file: references in a test project's manifest.
+| Dependency | Installation | Purpose |
+|---|---|---|
+| Unity 6000.7.0f1 or newer | Unity Hub | Editor and builds |
+| [Odin Inspector](https://odininspector.com) 4.1 | By hand from the Asset Store, before this package | Required by every assembly of the pack |
+| `com.cysharp.unitask` | Automatic, OpenUPM registry | Async API |
+| `com.riseon.core` | Automatic, RiseOn registry | Settings controls, Undo, CodeRename |
+| `com.riseon.transition` | Automatic, RiseOn registry | Transition graphs |
+| `com.riseon.bootstrap` | Automatic, RiseOn registry | Boot steps |
+| `com.annulusgames.lit-motion` | Automatic, OpenUPM registry | Unscaled clock, paused in the background |
+| `com.unity.ugui` | Automatic, Unity registry | Canvas, Graphic and indicator |
+| `com.unity.modules.screencapture` | Automatic, built into Unity | Snapshot for Crossfade |
+| `com.unity.modules.imgui` | Automatic, built into Unity | Project Settings |
 
 ## Installation
 
-Developers add these registries and dependency to `Packages/manifest.json`:
+Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep the registries and packages the project already has.
 
 <!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
-    { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.annulusgames", "com.cysharp"] }
+    { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames"] }
   ],
-  "dependencies": { "com.riseon.scene": "4.0.8" }
+  "dependencies": {
+    "com.riseon.scene": "4.0.8"
+  }
 }
 ```
 <!-- /riseon:self-install -->
 
-Install from the registry using the configuration above. Git URL: `https://github.com/riseongamestudio/Scene.git`; local: `"com.riseon.scene": "file:<checkout folder>/Scene"`. Git installations still resolve versioned dependencies from the registry; indirect RiseOn dependencies include Serialization and Core.LitMotion. Release maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Scene/blob/main/CONTRIBUTING.md).
+Git: in Package Manager, choose **Add package from git URL** and enter `https://github.com/riseongamestudio/Scene.git`. Keep the registries above: the dependencies come from them.
+
+Local: set the dependency to a `file:` path, `"com.riseon.scene": "file:D:/path/to/Scene"`. Keep the registries above: the dependencies come from them.
 
 ## Overview
 
