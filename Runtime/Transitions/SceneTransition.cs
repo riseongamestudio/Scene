@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace RiseOn.Scene {
@@ -15,10 +15,10 @@ namespace RiseOn.Scene {
         internal SceneIndicator Indicator => indicator;
         public virtual void Initialize(SceneContext context) { }
         /// <summary>Animates the loading screen over the current scene.</summary>
-        public abstract Task CoverAsync(SceneContext context, CancellationToken token);
+        public abstract UniTask CoverAsync(SceneContext context, CancellationToken token);
         /// <summary>Animates the loading screen away from the destination.</summary>
-        public abstract Task RevealAsync(SceneContext context, CancellationToken token);
-        public virtual Task RestoreAsync(SceneContext context) { return RevealAsync(context, CancellationToken.None); }
+        public abstract UniTask RevealAsync(SceneContext context, CancellationToken token);
+        public virtual UniTask RestoreAsync(SceneContext context) { return RevealAsync(context, CancellationToken.None); }
         public virtual void Release() { }
         protected void CheckAlive() {
             if (this == null || !isActiveAndEnabled) throw new InvalidOperationException("The scene transition was interrupted or disabled.");

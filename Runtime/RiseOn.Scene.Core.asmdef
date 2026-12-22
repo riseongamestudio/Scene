@@ -2,6 +2,7 @@
   "name": "RiseOn.Scene.Core",
   "rootNamespace": "RiseOn.Scene.Core",
   "references": [
+    "UniTask",
     "UnityEngine.UI",
     "RiseOn.Transition",
     "RiseOn.Core",

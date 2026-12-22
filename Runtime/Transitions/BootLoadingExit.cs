@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace RiseOn.Scene {
@@ -13,11 +13,11 @@ namespace RiseOn.Scene {
             loading = (context.SourceBinding as LoadingSceneBinding)?.Loading;
             if (loading == null || loading.gameObject.scene != context.SourceHandle.Scene) throw new InvalidOperationException("BootLoadingExit requires a LoadingSceneBinding with its loading CanvasGroup in the exact source scene.");
         }
-        public override Task CoverAsync(SceneContext context, CancellationToken token) { token.ThrowIfCancellationRequested(); CheckAlive(); return Task.CompletedTask; }
-        public override Task RevealAsync(SceneContext context, CancellationToken token) {
+        public override UniTask CoverAsync(SceneContext context, CancellationToken token) { token.ThrowIfCancellationRequested(); CheckAlive(); return UniTask.CompletedTask; }
+        public override UniTask RevealAsync(SceneContext context, CancellationToken token) {
             return SceneClock.Animate(this, loading.alpha, 0, seconds, value => loading.alpha = value, token);
         }
-        public override Task RestoreAsync(SceneContext context) {
+        public override UniTask RestoreAsync(SceneContext context) {
             return SceneClock.Animate(this, loading.alpha, 1, seconds, value => loading.alpha = value, CancellationToken.None);
         }
     }

@@ -2,6 +2,7 @@
   "name": "RiseOn.Scene.Editor",
   "rootNamespace": "RiseOn.Scene.Editor",
   "references": [
+    "RiseOn.Core",
     "RiseOn.Scene.Core",
     "RiseOn.Scene",
     "RiseOn.Bootstrap",

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Threading;
-using System.Threading.Tasks;
 using RiseOn.Transition;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -81,7 +81,7 @@ namespace RiseOn.Scene {
         }
         protected virtual void LateUpdate() { SetAspect(Screen.width / (float)Mathf.Max(1, Screen.height)); }
         internal void SetAspect(float aspect) { if (material != null) material.SetFloat(aspectId, aspect); }
-        public override async Task CoverAsync(SceneContext context, CancellationToken token) {
+        public override async UniTask CoverAsync(SceneContext context, CancellationToken token) {
             if (preset is ScenePreset.Crossfade) {
                 // Capture all Unity world/HUD overlays, excluding this transition's canvas. Native surfaces are outside Unity.
                 var host = context.Host.GetComponent<SceneHost>();
@@ -95,7 +95,7 @@ namespace RiseOn.Scene {
             } else await SceneClock.Animate(this, Coverage, 1, exitSeconds, value => Coverage = value, token);
             CheckAlive(); Coverage = 1;
         }
-        public override async Task RevealAsync(SceneContext context, CancellationToken token) {
+        public override async UniTask RevealAsync(SceneContext context, CancellationToken token) {
             await SceneClock.Animate(this, Coverage, 0, enterSeconds, value => Coverage = value, token);
             CheckAlive(); Coverage = 0;
         }

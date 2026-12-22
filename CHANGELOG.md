@@ -6,6 +6,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Deve
 
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
 - **Breaking:** `SceneTransition.ExitAsync` is `CoverAsync` and `EnterAsync` is `RevealAsync`, named for what the loading screen does.
+- **Breaking:** `SceneSdk.Load/Reload/LoadAdditive/Unload` -> `LoadAsync/ReloadAsync/LoadAdditiveAsync/UnloadAsync`, returning `UniTask<Result<SceneHandle, SceneCode>>`; canceling before the change is committed throws `OperationCanceledException`.
+- **Breaking:** `SceneResult` -> `Result<SceneHandle, SceneCode>` and `SceneOutcome` -> `SceneCode`; `Handle` -> `Value`, `Exception`/`Reason` -> `Error`. `Phase`, `ReadyForInput`, `CancellationTooLate` and `ActualScenes` are on `SceneSdk.Snapshot` (`ResultPhase` for the phase).
+- **Breaking:** `SceneTransition.CoverAsync/RevealAsync/RestoreAsync` and the `PrepareDestination` hook return `UniTask`; `TransitionEnded` receives the result type above.
 - The link to Bootstrap is the shared one, in the same place on every settings page.
 
 ## [4.0.8] - 2026-12-21

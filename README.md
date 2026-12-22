@@ -57,7 +57,7 @@ Install from the registry using the configuration above. Git URL: `https://githu
 
 Developers leaving the page with build-list edits or a rename preview must choose **Apply catalog and callers** or **Discard build list edits**. Discard restores the global list captured when the page opened and each profile captured on its first edit, including Override mode. Merely switching profiles is not an edit. Discard preserves the active profile and does not undo scene asset names, files already applied, or transition settings; undo those separately.
 
-A request acquires ownership before its first await; overlapping requests return **Busy immediately**. Prepare is awaited before native loading holds activation. Cover emits Covered only when fully opaque, then unloads the source underneath it. Continuous retains the source until RevealAsync hands over and does not emit Covered. Developers inspect `SceneResult.Outcome` and `ReadyForInput` after awaiting.
+A request acquires ownership before its first await; overlapping requests return **Busy immediately**. Prepare is awaited before native loading holds activation. Cover emits Covered only when fully opaque, then unloads the source underneath it. Continuous retains the source until RevealAsync hands over and does not emit Covered. Developers check `IsSuccess` and `Code` of the awaited result; `SceneSdk.Snapshot` keeps what else is known about the last operation: `ResultPhase`, `ReadyForInput`, `CancellationTooLate` and `ActualScenes`.
 
 Scene's Screen Space Overlay Canvas defaults to sortingOrder **15000**, in the **10000–19999** range, configurable on the Scene page. The [shared convention](https://github.com/riseongamestudio/PackageTemplate/blob/main/CONTRIBUTING.md#sorting-order) belongs to PackageTemplate. The pointer blocker does not replace the input gateway: the app/UI uses Started/Ended to gate polling, Input Actions, and Back. For failures with ReadyForInput=false, acquire an error lock before releasing the transition lock.
 
@@ -76,16 +76,16 @@ An effect implements two callbacks: `CoverAsync` runs the Enter phase and `Revea
 1. Drag scenes into the build list, enable/disable them, choose First, or reorder in **Order and enable scenes**. The page identifies the global list/profile override. Click **Apply scene catalog** after list/profile edits; use **Preview renames → Refactor callers and apply catalog** for renames. Preview lists callers before writing; deleting/disabling a referenced scene lists the caller files and blocks Apply until they are fixed.
 2. Games using the package call SceneSdk on the Unity thread for scene changes. Warning **RSC001** suggests replacements for `LoadScene` / `LoadSceneAsync` / `SetActiveScene` / `UnloadScene` / `UnloadSceneAsync` (all overloads, aliases, and method groups) in assemblies referencing `RiseOn.Scene` or `RiseOn.Scene.Core`; the package's own assemblies are exempt. Disable locally with `#pragma warning disable RSC001`, then restore with `#pragma warning restore RSC001`.
 
-If Current or an additive handle is removed outside the SDK, requests return NotReady with the GUID/exact handle and ReadyForInput=false before Started/native work. Developers fix the scene call flow; the package retains ownership to expose the error and does not adopt another active scene or load a replacement.
+If Current or an additive handle is removed outside the SDK, requests fail with `SceneCode.NotReady`, and a message naming the GUID and exact handle, before Started/native work. Developers fix the scene call flow; the package retains ownership to expose the error and does not adopt another active scene or load a replacement.
 
 ```csharp
 using RiseOn.Scene;
 
-SceneResult result = await SceneSdk.Load(Scenes.Gameplay);
-if (result.Outcome is not SceneOutcome.Succeeded) return;
-await SceneSdk.Reload();
-SceneResult shared = await SceneSdk.LoadAdditive(Scenes.SharedWorld);
-await SceneSdk.Unload(shared.Handle);
+var result = await SceneSdk.LoadAsync(Scenes.Gameplay);
+if (!result.IsSuccess) { Debug.LogWarning(result); return; }
+await SceneSdk.ReloadAsync();
+var shared = await SceneSdk.LoadAdditiveAsync(Scenes.SharedWorld);
+if (shared.IsSuccess) await SceneSdk.UnloadAsync(shared.Value);
 ```
 
 3. Select Effect View Custom/Status View Custom and Cover order in Project Settings > RiseOn > Scene (default 15000, recommended cover range 10000–19999; editable within Canvas limits). Drawing-only views use uGUI; custom status prefabs replace the built-in progress bar. Scene creates no EventSystem; the pointer blocker needs the game's EventSystem/module, and the game gates raw input. Default Fade works immediately. Click Create Scene settings to save `Assets/RiseOn/Scene/Resources/RiseOnSceneSettings.asset`. Click Create Scene Boot settings under the Scene owner on the Bootstrap page to save `RiseOnSceneBootSettings.asset` in the same Resources folder. Choose a [preset](Runtime/Transitions/Assets/Presets); **Create effect presets** creates editable project copies in `Assets/RiseOn/Scene/Presets`. Priority is request → directed pair → target → default; pure Unload uses source → default.

@@ -50,65 +50,65 @@ namespace RiseOn.Scene {
             if (Thread.CurrentThread.ManagedThreadId != thread) throw new InvalidOperationException("Scene mutation and progress must run on the Unity thread.");
         }
         internal static IDisposable Register(SceneHooks registration) { CheckThread(); return hooks.Register(registration); }
-        internal static void Publish(SceneContext context, SceneResult result = null) {
+        internal static void Publish(SceneContext context, SceneReport result = null) {
             var previous = Snapshot;
             if (previous.OperationId == context.OperationId && previous.Phase == context.Phase &&
                 previous.SourceHandle == context.SourceHandle && previous.TargetHandle == context.TargetHandle &&
-                previous.ResourceProgress == context.ResourceProgress && previous.NativePrepareProgress == context.NativePrepareProgress && previous.Result == result) return;
+                previous.ResourceProgress == context.ResourceProgress && previous.NativePrepareProgress == context.NativePrepareProgress && previous.Holds(result)) return;
             Snapshot = new(++version, context, result);
             if (work?.context == context && context.Phase is ScenePhase.PreparingResources or ScenePhase.PreparingScene)
                 work.bootProgress?.Invoke(context.Phase, context.Phase is ScenePhase.PreparingResources ? context.ResourceProgress : context.NativePrepareProgress);
         }
         private static void Phase(Work owner, ScenePhase phase) { owner.context.Phase = phase; Publish(owner.context); }
-        private static SceneResult Result(SceneOutcome outcome, SceneHandle handle, string reason = null, Exception error = null, bool ready = true, bool late = false) {
-            return new SceneResult(outcome, handle, work?.context.Phase ?? ScenePhase.Idle, reason, error, ready, late, SceneNative.Actual());
+        private static SceneReport Report(SceneCode outcome, SceneHandle handle, string reason = null, Exception error = null, bool ready = true, bool late = false) {
+            return new SceneReport(outcome, handle, work?.context.Phase ?? ScenePhase.Idle, reason, error, ready, late, SceneNative.Actual());
         }
-        private static SceneResult Reject(CancellationToken token) {
+        private static SceneReport Reject(CancellationToken token) {
             CheckThread();
-            if (token.IsCancellationRequested) return Result(SceneOutcome.Canceled, Current, "Canceled before acquisition");
+            if (token.IsCancellationRequested) return Report(SceneCode.Canceled, Current, "Canceled before acquisition");
             if (work != null) {
                 if (Debug.isDebugBuild) Debug.LogWarning("Scene request is Busy. Keep the first operation and fix the calling flow.\n" + Environment.StackTrace);
-                return Result(SceneOutcome.Busy, Current, "Another scene operation owns the app");
+                return Report(SceneCode.Busy, Current, "Another scene operation owns the app");
             }
             AdoptInitial();
             var ownership = CheckOwnership();
             if (ownership != null) return ownership;
-            if (faulted) return Result(SceneOutcome.NotReady, Current, "A previous operation has no valid input-ready visual", ready: false);
+            if (faulted) return Report(SceneCode.NotReady, Current, "A previous operation has no valid input-ready visual", ready: false);
             return null;
         }
-        private static SceneResult CheckOwnership() {
-            if (!adoptedInitial) return Result(SceneOutcome.NotReady, default, "No active application scene", ready: false);
+        private static SceneReport CheckOwnership() {
+            if (!adoptedInitial) return Report(SceneCode.NotReady, default, "No active application scene", ready: false);
             if (!Current.IsLoaded) return Missing(Current, "Current");
             foreach (var pair in additives) {
                 if (!pair.Value.IsLoaded) return Missing(pair.Value, "Independent additive");
             }
             return null;
 
-            static SceneResult Missing(SceneHandle handle, string role) {
-                return Result(SceneOutcome.NotReady, handle,
-                    $"{role} scene {handle.Id} (exact handle {handle.Value}) was unloaded or invalidated outside SceneSdk. Use SceneSdk.Load/Reload/LoadAdditive/Unload for all scene changes.", ready: false);
+            static SceneReport Missing(SceneHandle handle, string role) {
+                return Report(SceneCode.NotReady, handle,
+                    $"{role} scene {handle.Id} (exact handle {handle.Value}) was unloaded or invalidated outside SceneSdk. Use SceneSdk.LoadAsync/ReloadAsync/LoadAdditiveAsync/UnloadAsync for all scene changes.", ready: false);
             }
         }
-        internal static Task<SceneResult> Request(SceneOperation operation, SceneId target, SceneHandle handle, SceneOptions options, CancellationToken token) {
+        internal static Task<SceneReport> Request(SceneOperation operation, SceneId target, SceneHandle handle, SceneOptions options, CancellationToken token) {
             var rejected = Reject(token);
             if (rejected != null) return Task.FromResult(rejected);
             if (operation is SceneOperation.Reload) target = Current.Id;
-            if (operation is SceneOperation.Load && target == Current.Id) return Task.FromResult(Result(SceneOutcome.AlreadyCurrent, Current));
+            if (operation is SceneOperation.Load && target == Current.Id) return Task.FromResult(Report(SceneCode.AlreadyCurrent, Current));
             if (operation is SceneOperation.LoadAdditive && additives.TryGetValue(target, out var existing))
-                return Task.FromResult(Result(SceneOutcome.AlreadyLoaded, existing));
+                return Task.FromResult(Report(SceneCode.AlreadyLoaded, existing));
             if (operation is SceneOperation.LoadAdditive && target == Current.Id)
-                return Task.FromResult(Result(SceneOutcome.NotReady, Current, "Current is not an independent additive scene. Multi-instance loads are not exposed."));
+                return Task.FromResult(Report(SceneCode.NotReady, Current, "Current is not an independent additive scene. Multi-instance loads are not exposed."));
             if (operation is SceneOperation.Load or SceneOperation.Reload && additives.ContainsKey(target))
-                return Task.FromResult(Result(SceneOutcome.NotReady, Current, "The destination belongs to an independent additive handle. Unload it explicitly first."));
+                return Task.FromResult(Report(SceneCode.NotReady, Current, "The destination belongs to an independent additive handle. Unload it explicitly first."));
             if (operation is SceneOperation.Unload && (!handle.IsLoaded || !additives.TryGetValue(handle.Id, out var owned) || owned != handle))
-                return Task.FromResult(Result(SceneOutcome.NotReady, handle, "Unload requires an exact independent additive handle"));
+                return Task.FromResult(Report(SceneCode.NotReady, handle, "Unload requires an exact independent additive handle"));
             try {
                 if (operation is not SceneOperation.Unload) SceneCatalog.Path(target);
                 var owner = Begin(operation, target, operation is SceneOperation.Unload ? handle : Current, options, token, out var failure);
                 return failure != null ? Task.FromResult(failure) : Run(owner);
-            } catch (Exception error) { return Task.FromResult(Result(SceneOutcome.Failed, Current, error.Message, error)); }
+            } catch (Exception error) { return Task.FromResult(Report(SceneCode.Failed, Current, error.Message, error)); }
         }
-        private static Work Begin(SceneOperation operation, SceneId target, SceneHandle source, SceneOptions options, CancellationToken token, out SceneResult failure) {
+        private static Work Begin(SceneOperation operation, SceneId target, SceneHandle source, SceneOptions options, CancellationToken token, out SceneReport failure) {
             failure = null;
             hooks.Freeze();
             var context = new SceneContext { OperationId = ++sequence, Operation = operation, Target = target, Source = source.Id, SourceHandle = source, Phase = ScenePhase.Started };
@@ -127,12 +127,12 @@ namespace RiseOn.Scene {
                 return owner;
             } catch (Exception error) {
                 // Started observers may already own input; settle them even if a later observer fails.
-                var result = Result(SceneOutcome.Failed, Current, error.Message, error);
+                var result = Report(SceneCode.Failed, Current, error.Message, error);
                 failure = Finish(owner, result, true);
                 return null;
             }
         }
-        private static async Task<SceneResult> Run(Work owner) {
+        private static async Task<SceneReport> Run(Work owner) {
             try {
                 if (owner.context.Operation is SceneOperation.Unload) {
                     await Cover(owner, owner.token);
@@ -174,7 +174,7 @@ namespace RiseOn.Scene {
                     }
                     await Complete(owner);
                 }
-                var result = Result(owner.observerError == null ? SceneOutcome.Succeeded : SceneOutcome.Failed,
+                var result = Report(owner.observerError == null ? SceneCode.Succeeded : SceneCode.Failed,
                     owner.context.Operation is SceneOperation.Unload ? owner.context.SourceHandle : owner.context.TargetHandle,
                     error: owner.observerError, late: owner.committed && owner.token.IsCancellationRequested);
                 return Finish(owner, result, true);
@@ -252,7 +252,7 @@ namespace RiseOn.Scene {
             var error = hooks.NotifyUnloaded(owner.context, source);
             if (error != null) owner.observerError = Combine(owner.observerError, error);
         }
-        private static async Task<SceneResult> Fail(Work owner, Exception error) {
+        private static async Task<SceneReport> Fail(Work owner, Exception error) {
             var failurePhase = owner.context.Phase;
             var restored = false;
             try {
@@ -276,23 +276,23 @@ namespace RiseOn.Scene {
             if (owner.committed && owner.context.TargetHandle.IsLoaded && owner.context.Operation is not SceneOperation.LoadAdditive) Current = owner.context.TargetHandle;
             error = Combine(error, owner.observerError);
             var canceled = error is OperationCanceledException && !owner.committed && restored;
-            var result = new SceneResult(canceled ? SceneOutcome.Canceled : SceneOutcome.Failed,
+            var result = new SceneReport(canceled ? SceneCode.Canceled : SceneCode.Failed,
                 owner.context.TargetHandle.IsLoaded ? owner.context.TargetHandle : Current, failurePhase, error.Message, error,
                 restored, owner.committed && owner.token.IsCancellationRequested, SceneNative.Actual());
             return Finish(owner, result, restored);
         }
-        private static SceneResult Finish(Work owner, SceneResult result, bool release) {
+        private static SceneReport Finish(Work owner, SceneReport result, bool release) {
             owner.cancellation.Dispose(); owner.load?.Dispose();
             if (release && owner.host != null) {
                 try { owner.host.Release(); }
-                catch (Exception error) { result = new SceneResult(SceneOutcome.Failed, result.Handle, result.Phase, error.Message, Combine(result.Exception, error), false, result.CancellationTooLate, SceneNative.Actual()); release = false; }
+                catch (Exception error) { result = new SceneReport(SceneCode.Failed, result.Handle, result.Phase, error.Message, Combine(result.Exception, error), false, result.CancellationTooLate, SceneNative.Actual()); release = false; }
             }
             faulted = !result.ReadyForInput;
             work = null;
             Phase(owner, ScenePhase.Finished); Publish(owner.context, result);
-            var endedError = hooks.NotifyEnded(owner.context, result);
+            var endedError = hooks.NotifyEnded(owner.context, result.ToResult(owner.context.Operation));
             if (endedError != null) {
-                result = new SceneResult(SceneOutcome.Failed, result.Handle, result.Phase, endedError.Message, Combine(result.Exception, endedError), result.ReadyForInput, result.CancellationTooLate, SceneNative.Actual());
+                result = new SceneReport(SceneCode.Failed, result.Handle, result.Phase, endedError.Message, Combine(result.Exception, endedError), result.ReadyForInput, result.CancellationTooLate, SceneNative.Actual());
                 if (work == null) Publish(owner.context, result);
             }
             return result;
@@ -301,15 +301,15 @@ namespace RiseOn.Scene {
             return first == null ? second : second == null ? first : new AggregateException(first, second);
         }
 
-        internal static async Task<SceneResult> PrepareBoot(SceneId loading, SceneId target, SceneTransition effect, CancellationToken token, Action<ScenePhase, float> progress = null) {
+        internal static async Task<SceneReport> PrepareBoot(SceneId loading, SceneId target, SceneTransition effect, CancellationToken token, Action<ScenePhase, float> progress = null) {
             var rejected = Reject(token); if (rejected != null) return rejected;
-            if (Current.Id != loading) return Result(SceneOutcome.AlreadyCurrent, Current, "NotStartedFromLoadingScene");
+            if (Current.Id != loading) return Report(SceneCode.AlreadyCurrent, Current, "NotStartedFromLoadingScene");
             Work owner;
             try {
                 SceneCatalog.Path(target); owner = Begin(SceneOperation.Boot, target, Current, new SceneOptions { Transition = effect }, token, out var failure);
                 if (failure != null) return failure;
             }
-            catch (Exception error) { return Result(SceneOutcome.Failed, Current, error.Message, error); }
+            catch (Exception error) { return Report(SceneCode.Failed, Current, error.Message, error); }
             try {
                 owner.bootProgress = progress;
                 if (owner.host.effect.Kind is not SceneTransitionKind.Continuous) throw new InvalidOperationException("Boot requires BootLoadingExit or a Continuous effect; it must not add a new cover.");
@@ -320,17 +320,17 @@ namespace RiseOn.Scene {
                     owner.bootContinuing = true;
                     _ = Fail(owner, new OperationCanceledException(token));
                 }, null));
-                return Result(SceneOutcome.Succeeded, default, "Prepared; activation gate remains owned");
+                return Report(SceneCode.Succeeded, default, "Prepared; activation gate remains owned");
             } catch (Exception error) { return await Fail(owner, error); }
         }
-        internal static Task<SceneResult> ActivateBoot(CancellationToken token) {
+        internal static Task<SceneReport> ActivateBoot(CancellationToken token) {
             CheckThread();
             if (work == null || work.context.Operation is not SceneOperation.Boot || work.bootContinuing)
-                return Task.FromResult(Result(SceneOutcome.NotReady, Current, "No prepared Boot operation"));
+                return Task.FromResult(Report(SceneCode.NotReady, Current, "No prepared Boot operation"));
             var owner = work; owner.bootContinuing = true; owner.cancellation.Dispose();
             return Continue(owner, token);
 
-            static async Task<SceneResult> Continue(Work owner, CancellationToken token) {
+            static async Task<SceneReport> Continue(Work owner, CancellationToken token) {
                 using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(owner.token, token);
                 owner.token = cancellation.Token;
                 try {
@@ -338,7 +338,7 @@ namespace RiseOn.Scene {
                     var ownership = CheckOwnership();
                     if (ownership != null) throw new InvalidOperationException(ownership.Reason);
                     await Activate(owner); await Complete(owner);
-                    return Finish(owner, Result(owner.observerError == null ? SceneOutcome.Succeeded : SceneOutcome.Failed, Current, error: owner.observerError, late: owner.token.IsCancellationRequested || token.IsCancellationRequested), true);
+                    return Finish(owner, Report(owner.observerError == null ? SceneCode.Succeeded : SceneCode.Failed, Current, error: owner.observerError, late: owner.token.IsCancellationRequested || token.IsCancellationRequested), true);
                 } catch (Exception error) { return await Fail(owner, error); }
             }
         }

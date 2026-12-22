@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Threading;
-using System.Threading.Tasks;
 using LitMotion;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace RiseOn.Scene {
@@ -13,7 +13,7 @@ namespace RiseOn.Scene {
         private static int running, frame = -1;
         private static double lastTick;
         internal static void Pause(bool paused) { if (Paused != paused) epoch++; Paused = paused; }
-        internal static async Task Animate(MonoBehaviour owner, float from, float to, float seconds, Action<float> apply, CancellationToken token) {
+        internal static async UniTask Animate(MonoBehaviour owner, float from, float to, float seconds, Action<float> apply, CancellationToken token) {
             if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0) throw new ArgumentOutOfRangeException(nameof(seconds));
             var completed = false;
             var observed = epoch;

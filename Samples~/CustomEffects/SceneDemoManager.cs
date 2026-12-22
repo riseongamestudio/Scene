@@ -1,4 +1,4 @@
-﻿using System.Threading.Tasks;
+﻿using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace RiseOn.Scene.Samples {
@@ -21,13 +21,13 @@ namespace RiseOn.Scene.Samples {
         }
         protected virtual void OnGUI() {
             GUI.enabled = !SceneSdk.IsTransitioning;
-            if (GUI.Button(new Rect(20, 20, 180, 40), "Next scene")) _ = Switch();
+            if (GUI.Button(new Rect(20, 20, 180, 40), "Next scene")) Switch().Forget();
             GUI.enabled = true;
             if (!string.IsNullOrEmpty(message)) GUI.Label(new Rect(20, 65, 500, 50), message);
         }
-        private async Task Switch() {
-            var result = await SceneSdk.Load(next, new SceneOptions { Transition = transition });
-            message = result.Outcome is SceneOutcome.Succeeded ? "" : result.Outcome + ": " + result.Reason;
+        private async UniTaskVoid Switch() {
+            var result = await SceneSdk.LoadAsync(next, new SceneOptions { Transition = transition });
+            message = result.IsSuccess ? "" : result.ToString();
         }
     }
 }

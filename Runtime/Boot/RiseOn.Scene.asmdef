@@ -2,6 +2,7 @@
   "name": "RiseOn.Scene",
   "rootNamespace": "RiseOn.Scene",
   "references": [
+    "RiseOn.Core",
     "UniTask",
     "RiseOn.Scene.Core",
     "RiseOn.Bootstrap"

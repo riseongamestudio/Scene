@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,7 +14,7 @@ namespace RiseOn.Scene.Samples {
             source = context.SourceBinding as SharedSpriteBinding;
             if (source == null || source.Logo == null || source.Content == null) throw new InvalidOperationException("The source needs its typed SharedSpriteBinding.");
         }
-        public override async Task CoverAsync(SceneContext context, CancellationToken token) {
+        public override async UniTask CoverAsync(SceneContext context, CancellationToken token) {
             var root = new GameObject("Shared logo proxy", typeof(RectTransform), typeof(Image)); root.transform.SetParent(context.Host.transform, false);
             proxy = root.GetComponent<Image>(); proxy.sprite = source.Logo.sprite; proxy.color = source.Logo.color; proxy.preserveAspect = true; proxy.raycastTarget = false;
             Pose(source.Logo.rectTransform, context.Host, out var center, out var size);
@@ -22,7 +22,7 @@ namespace RiseOn.Scene.Samples {
             source.Logo.enabled = false;
             await Animate(.15f, context, t => source.Content.alpha = 1 - t, token);
         }
-        public override async Task RevealAsync(SceneContext context, CancellationToken token) {
+        public override async UniTask RevealAsync(SceneContext context, CancellationToken token) {
             var destination = context.TargetBinding as SharedSpriteBinding;
             if (destination == null || destination.Content == null || destination.Logo == null || destination.Content.alpha is not 0 || destination.Logo.enabled || destination.Logo.sprite != proxy.sprite)
                 throw new InvalidOperationException("Stage the destination content at alpha 0, disable its matching logo, and assign a SharedSpriteBinding using the same sprite.");
@@ -34,13 +34,13 @@ namespace RiseOn.Scene.Samples {
             }, token);
             destination.Logo.enabled = true; Destroy(proxy.gameObject); proxy = null;
         }
-        public override async Task RestoreAsync(SceneContext context) {
+        public override async UniTask RestoreAsync(SceneContext context) {
             var from = source.Content.alpha;
             await Animate(.15f, context, t => source.Content.alpha = Mathf.Lerp(from, 1, t), CancellationToken.None);
             source.Logo.enabled = true; Release();
         }
         public override void Release() { if (proxy != null) { Destroy(proxy.gameObject); proxy = null; } }
-        private async Task Animate(float seconds, SceneContext context, Action<float> apply, CancellationToken token) {
+        private async UniTask Animate(float seconds, SceneContext context, Action<float> apply, CancellationToken token) {
             for (var elapsed = 0f; elapsed < seconds;) {
                 token.ThrowIfCancellationRequested(); CheckAlive();
                 if (!context.IsPaused) elapsed += Time.unscaledDeltaTime;

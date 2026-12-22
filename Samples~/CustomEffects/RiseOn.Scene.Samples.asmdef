@@ -2,6 +2,8 @@
   "name": "RiseOn.Scene.Samples",
   "rootNamespace": "RiseOn.Scene.Samples",
   "references": [
+    "UniTask",
+    "RiseOn.Core",
     "RiseOn.Scene.Core",
     "RiseOn.Scene",
     "UnityEngine.UI"

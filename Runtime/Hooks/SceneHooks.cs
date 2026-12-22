@@ -2,16 +2,18 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using RiseOn.Core;
 
 namespace RiseOn.Scene {
-    public delegate Task ScenePrepare(SceneContext context, CancellationToken token, IProgress<float> progress);
+    public delegate UniTask ScenePrepare(SceneContext context, CancellationToken token, IProgress<float> progress);
 
     public sealed class SceneHooks {
         public ScenePrepare PrepareDestination { get; set; }
         public Action<SceneContext> TransitionStarted { get; set; }
         public Action<SceneContext> Covered { get; set; }
         public Action<SceneContext, SceneHandle> SourceUnloaded { get; set; }
-        public Action<SceneContext, SceneResult> TransitionEnded { get; set; }
+        public Action<SceneContext, Result<SceneHandle, SceneCode>> TransitionEnded { get; set; }
     }
 
     internal sealed class SceneHookRegistry {
@@ -67,7 +69,7 @@ namespace RiseOn.Scene {
         internal Exception NotifyStarted(SceneContext context) { return Notify(entry => entry.started, call => call(context)); }
         internal Exception NotifyCovered(SceneContext context) { return Notify(entry => entry.covered, call => call(context)); }
         internal Exception NotifyUnloaded(SceneContext context, SceneHandle source) { return Notify(entry => entry.unloaded, call => call(context, source)); }
-        internal Exception NotifyEnded(SceneContext context, SceneResult result) { return Notify(entry => entry.ended, call => call(context, result)); }
+        internal Exception NotifyEnded(SceneContext context, Result<SceneHandle, SceneCode> result) { return Notify(entry => entry.ended, call => call(context, result)); }
         private Exception Notify<T>(Func<Entry, T[]> select, Action<T> call) where T : Delegate {
             List<Exception> errors = null;
             foreach (var entry in entries) {
@@ -83,7 +85,7 @@ namespace RiseOn.Scene {
             internal ScenePrepare[] prepare;
             internal Action<SceneContext>[] started, covered;
             internal Action<SceneContext, SceneHandle>[] unloaded;
-            internal Action<SceneContext, SceneResult>[] ended;
+            internal Action<SceneContext, Result<SceneHandle, SceneCode>>[] ended;
             internal bool disposed;
             public void Dispose() { SceneRuntime.CheckThread(); disposed = true; }
         }

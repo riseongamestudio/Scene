@@ -2,6 +2,7 @@
   "name": "RiseOn.Scene.Tests",
   "rootNamespace": "RiseOn.Scene.Tests",
   "references": [
+    "RiseOn.Core",
     "UniTask",
     "RiseOn.Scene.Core",
     "RiseOn.Scene",

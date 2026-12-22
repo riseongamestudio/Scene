@@ -115,7 +115,7 @@ namespace RiseOn.Scene.Editor {
                     EditorGUILayout.LabelField("Phase", state.Phase.ToString());
                     EditorGUILayout.LabelField("Resources", state.ResourceProgress.ToString("P0"));
                     EditorGUILayout.LabelField("Native prepare", state.NativePrepareProgress.ToString("P0"));
-                    EditorGUILayout.LabelField("Outcome", state.Result?.Outcome.ToString() ?? "Running");
+                    EditorGUILayout.LabelField("Outcome", state.Result?.Code.ToString() ?? "Running");
                     RepaintUtility.Request();
                 }
             }

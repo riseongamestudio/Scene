@@ -1,9 +1,11 @@
 ﻿using System;
+using Cysharp.Threading.Tasks;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using RiseOn.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -29,16 +31,16 @@ namespace RiseOn.Scene.Tests {
                 var firstFinished = false;
                 var hooks = new SceneHooks();
                 hooks.PrepareDestination += async (_, _, _) => { await gate.Task; firstFinished = true; };
-                hooks.PrepareDestination += (_, _, _) => Task.CompletedTask;
+                hooks.PrepareDestination += (_, _, _) => UniTask.CompletedTask;
                 SceneSdk.Register(hooks);
-                var transition = SceneSdk.Load(target, Options);
+                var transition = SceneSdk.LoadAsync(target, Options).AsTask();
                 var advancedBeforePrepare = SceneSdk.Snapshot.Phase is not ScenePhase.PreparingResources;
                 for (var i = 0; i < 3; i++) await Awaitable.NextFrameAsync();
                 advancedBeforePrepare |= SceneSdk.Snapshot.Phase is not ScenePhase.PreparingResources;
                 gate.SetResult(true);
                 var result = await transition;
                 Assert.That(firstFinished, Is.True);
-                Assert.That(result.Outcome, Is.EqualTo(SceneOutcome.Succeeded));
+                Assert.That(result.Code, Is.EqualTo(SceneCode.Succeeded));
                 Assert.That(advancedBeforePrepare, Is.False, "Native load/Exit advanced while the first accepted Prepare delegate was pending.");
             }
         }
@@ -49,8 +51,8 @@ namespace RiseOn.Scene.Tests {
                 hooks.TransitionStarted += _ => throw new InvalidOperationException("first observer");
                 hooks.TransitionStarted += _ => visited = true;
                 SceneSdk.Register(hooks);
-                var result = await SceneSdk.Load(target, Options);
-                Assert.That(result.Outcome, Is.EqualTo(SceneOutcome.Failed));
+                var result = await SceneSdk.LoadAsync(target, Options);
+                Assert.That(result.Code, Is.EqualTo(SceneCode.Failed));
                 Assert.That(visited, Is.True, "An accepted notification delegate was skipped after another delegate threw.");
             }
         }
@@ -59,15 +61,15 @@ namespace RiseOn.Scene.Tests {
                 ProbeEffect.continuous = true;
                 using var cancellation = new CancellationTokenSource();
                 var prepared = await SceneRuntime.PrepareBoot(source, target, Options.Transition, default);
-                Assert.That(prepared.Outcome, Is.EqualTo(SceneOutcome.Succeeded));
+                Assert.That(prepared.Code, Is.EqualTo(SceneCode.Succeeded));
                 void Loaded(UnityEngine.SceneManagement.Scene scene, LoadSceneMode mode) {
                     if (scene.path == "Assets/SceneTests/Target.unity") cancellation.Cancel();
                 }
                 SceneManager.sceneLoaded += Loaded;
-                SceneResult result;
+                SceneReport result;
                 try { result = await SceneRuntime.ActivateBoot(cancellation.Token); }
                 finally { SceneManager.sceneLoaded -= Loaded; }
-                Assert.That(result.Outcome, Is.EqualTo(SceneOutcome.Canceled), "Activate token was canceled before handoff/commit.");
+                Assert.That(result.Code, Is.EqualTo(SceneCode.Canceled), "Activate token was canceled before handoff/commit.");
                 Assert.That(SceneManager.GetSceneByPath("Assets/SceneTests/Source.unity").isLoaded, Is.True);
             }
         }
@@ -81,8 +83,8 @@ namespace RiseOn.Scene.Tests {
                     if (sourceUnloaded) finalBarriers++;
                     await Awaitable.NextFrameAsync();
                 };
-                var result = await SceneSdk.Load(target, Options);
-                Assert.That(result.Outcome, Is.EqualTo(SceneOutcome.Succeeded));
+                var result = await SceneSdk.LoadAsync(target, Options);
+                Assert.That(result.Code, Is.EqualTo(SceneCode.Succeeded));
                 Assert.That(sourceUnloaded, Is.True);
                 Assert.That(finalBarriers, Is.GreaterThan(0), "Continuous replacement ended without a frame barrier after source teardown.");
             }
@@ -100,16 +102,16 @@ namespace RiseOn.Scene.Tests {
                     Assert.That(SceneSdk.Snapshot.ResourceProgress, Is.EqualTo(.5f));
                     progress.Report(.5f);
                     Assert.That(SceneSdk.Snapshot.ResourceProgress, Is.EqualTo(.75f));
-                    return Task.CompletedTask;
+                    return UniTask.CompletedTask;
                 };
                 SceneSdk.Register(new SceneHooks { PrepareDestination = (_, _, _) => throw new Exception("disposed") }).Dispose();
                 SceneSdk.Register(hooks);
                 hooks.PrepareDestination = (_, _, _) => throw new Exception("mutation after Register");
-                var task = SceneSdk.Load(target, Options);
+                var task = SceneSdk.LoadAsync(target, Options).AsTask();
                 Assert.That(SceneSdk.Snapshot.ResourceProgress, Is.EqualTo(.25f));
                 Assert.That(order, Is.EqualTo(new[] { 1 }));
                 gate.SetResult(true);
-                Assert.That((await task).Outcome, Is.EqualTo(SceneOutcome.Succeeded));
+                Assert.That((await task).Code, Is.EqualTo(SceneCode.Succeeded));
                 Assert.That(order, Is.EqualTo(new[] { 1, 2 }));
             }
         }
@@ -157,11 +159,11 @@ namespace RiseOn.Scene.Tests {
                     }
                     await Awaitable.NextFrameAsync();
                 };
-                Assert.That((await SceneSdk.Reload(Options)).Outcome, Is.EqualTo(SceneOutcome.Succeeded));
+                Assert.That((await SceneSdk.ReloadAsync(Options)).Code, Is.EqualTo(SceneCode.Succeeded));
                 Assert.That(ended, Is.True);
                 unloaded = ended = false; barriers = 0;
-                Assert.That((await SceneRuntime.PrepareBoot(source, target, Options.Transition, default)).Outcome, Is.EqualTo(SceneOutcome.Succeeded));
-                Assert.That((await SceneRuntime.ActivateBoot(default)).Outcome, Is.EqualTo(SceneOutcome.Succeeded));
+                Assert.That((await SceneRuntime.PrepareBoot(source, target, Options.Transition, default)).Code, Is.EqualTo(SceneCode.Succeeded));
+                Assert.That((await SceneRuntime.ActivateBoot(default)).Code, Is.EqualTo(SceneCode.Succeeded));
                 Assert.That(ended, Is.True);
             }
         }

@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace RiseOn.Scene.Samples {
@@ -15,9 +15,9 @@ namespace RiseOn.Scene.Samples {
             if (cover == null) throw new InvalidOperationException("Assign a full-viewport opaque cover CanvasGroup.");
             cover.alpha = alpha = 0;
         }
-        public override Task CoverAsync(SceneContext context, CancellationToken token) { return Fade(1, .15f, context, token); }
-        public override Task RevealAsync(SceneContext context, CancellationToken token) { return Fade(0, .2f, context, token); }
-        private async Task Fade(float target, float seconds, SceneContext context, CancellationToken token) {
+        public override UniTask CoverAsync(SceneContext context, CancellationToken token) { return Fade(1, .15f, context, token); }
+        public override UniTask RevealAsync(SceneContext context, CancellationToken token) { return Fade(0, .2f, context, token); }
+        private async UniTask Fade(float target, float seconds, SceneContext context, CancellationToken token) {
             var from = alpha;
             for (var elapsed = 0f; elapsed < seconds;) {
                 token.ThrowIfCancellationRequested(); CheckAlive();

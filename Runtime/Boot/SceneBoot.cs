@@ -56,7 +56,7 @@ namespace RiseOn.Scene {
                     });
                     skipped = result.Reason is "NotStartedFromLoadingScene";
                     if (skipped) return BootResult.Skipped("NotStartedFromLoadingScene", true);
-                    if (result.Outcome is SceneOutcome.Succeeded) { context.Progress(1); return BootResult.Succeeded(); }
+                    if (result.Code is SceneCode.Succeeded) { context.Progress(1); return BootResult.Succeeded(); }
                     return Convert(result, result.ReadyForInput && !IsTransitioning);
                 }
                 public override UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
@@ -76,11 +76,11 @@ namespace RiseOn.Scene {
                     return Convert(result);
                 }
             }
-            private static BootResult Convert(SceneResult result, bool retry = false) {
-                return result.Outcome switch {
-                    SceneOutcome.Succeeded => BootResult.Succeeded(),
-                    SceneOutcome.Canceled => BootResult.Canceled(result.Reason ?? "Scene operation canceled"),
-                    _ => Failure(result.Phase.ToString(), result.Exception ?? new InvalidOperationException(result.Reason ?? result.Outcome.ToString()), retry)
+            private static BootResult Convert(SceneReport result, bool retry = false) {
+                return result.Code switch {
+                    SceneCode.Succeeded => BootResult.Succeeded(),
+                    SceneCode.Canceled => BootResult.Canceled(result.Reason ?? "Scene operation canceled"),
+                    _ => Failure(result.Phase.ToString(), result.Exception ?? new InvalidOperationException(result.Reason ?? result.Code.ToString()), retry)
                 };
             }
             private static BootResult Failure(string phase, Exception error, bool retry = false) {

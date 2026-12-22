@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Threading;
-using System.Threading.Tasks;
 using RiseOn.Transition;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,10 +19,10 @@ namespace RiseOn.Scene {
             if (cover == null) throw new InvalidOperationException("Assign a full-viewport opaque Graphic in its shown rest pose. The graph must seal that viewport at Apply(1).");
             shown.Link(this); shown.Apply(1); shown.Apply(0); progress = 0;
         }
-        public override Task CoverAsync(SceneContext context, CancellationToken token) {
+        public override UniTask CoverAsync(SceneContext context, CancellationToken token) {
             return SceneClock.Animate(this, progress, 1, exitSeconds, Apply, token);
         }
-        public override Task RevealAsync(SceneContext context, CancellationToken token) {
+        public override UniTask RevealAsync(SceneContext context, CancellationToken token) {
             return SceneClock.Animate(this, progress, 0, enterSeconds, Apply, token);
         }
         private void Apply(float value) { CheckAlive(); shown.Apply(value); progress = value; }

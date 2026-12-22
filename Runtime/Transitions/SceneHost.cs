@@ -1,8 +1,8 @@
 ﻿using System;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 using System.Threading;
-using System.Threading.Tasks;
 
 namespace RiseOn.Scene {
     internal sealed class SceneHost : MonoBehaviour {
@@ -74,8 +74,8 @@ namespace RiseOn.Scene {
             visual.GetComponent<Image>().color = Color.black;
             failureCover = visual.GetComponent<CanvasGroup>();
         }
-        internal Task RevealRestoredSource() {
-            return failureCover == null ? Task.CompletedTask : SceneClock.Animate(this, 1, 0, .2f, value => failureCover.alpha = value, CancellationToken.None);
+        internal UniTask RevealRestoredSource() {
+            return failureCover == null ? UniTask.CompletedTask : SceneClock.Animate(this, 1, 0, .2f, value => failureCover.alpha = value, CancellationToken.None);
         }
         internal void Capture(bool active) { capturing = active; if (indicatorGroup != null) indicatorGroup.alpha = active ? 0 : shown; }
     }
