@@ -107,7 +107,7 @@ namespace RiseOn.Scene.Editor {
                 }
             }
             DrawOverrides(settings);
-            using (var section = Section.Foldout("RiseOn.Scene.Preview", "Preview", "Exit to a sealed hold, wait as long as needed, then enter. Scrub restores rest on close.", open: false)) {
+            using (var section = Section.Foldout("RiseOn.Scene.Preview", "Preview", "Cover to a sealed hold, wait as long as needed, then reveal. Scrub restores rest on close.", open: false)) {
                 if (section.Open) { preview ??= new SceneEffectPreview(); preview.Draw(settings.transition); }
             }
             if (Application.isPlaying) {

@@ -2,6 +2,10 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.
 
+## [Unreleased]
+
+- **Breaking:** `SceneTransition.ExitAsync` is `CoverAsync` and `EnterAsync` is `RevealAsync`, named for what the loading screen does.
+
 ## [4.0.8] - 2026-12-21
 
 ### Fixed

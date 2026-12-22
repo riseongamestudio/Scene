@@ -14,9 +14,11 @@ namespace RiseOn.Scene {
         public virtual bool CanRestoreSource => Kind is SceneTransitionKind.Cover;
         internal SceneIndicator Indicator => indicator;
         public virtual void Initialize(SceneContext context) { }
-        public abstract Task ExitAsync(SceneContext context, CancellationToken token);
-        public abstract Task EnterAsync(SceneContext context, CancellationToken token);
-        public virtual Task RestoreAsync(SceneContext context) { return EnterAsync(context, CancellationToken.None); }
+        /// <summary>Animates the loading screen over the current scene.</summary>
+        public abstract Task CoverAsync(SceneContext context, CancellationToken token);
+        /// <summary>Animates the loading screen away from the destination.</summary>
+        public abstract Task RevealAsync(SceneContext context, CancellationToken token);
+        public virtual Task RestoreAsync(SceneContext context) { return RevealAsync(context, CancellationToken.None); }
         public virtual void Release() { }
         protected void CheckAlive() {
             if (this == null || !isActiveAndEnabled) throw new InvalidOperationException("The scene transition was interrupted or disabled.");

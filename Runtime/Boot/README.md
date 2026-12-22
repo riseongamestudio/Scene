@@ -6,7 +6,7 @@ Developers open Bootstrap, click Create Scene Boot settings to create `Assets/Ri
 
 Load holds Started/input, awaits Prepare, exits to a waiting visual, and loads additively to 0.9 with activation held. The app owner retains context/handle/host. Developers mark SDK work needed before gameplay as Enabled and not Background in Bootstrap. Activate uses RequiresBlockingSteps to create real dependencies on Load and all enabled non-background steps; After may remain empty. Inspect Activate's Required rows. If a blocking step depends back on Activate, validation reports Dependency cycle: remove that reverse predecessor or mark work intended after gameplay as Background. Scene does not reference SDK internals.
 
-Activate requires Load and blocking steps: open the gate, activate + frame/layout, play the 200 ms Enter outro, adopt Home, unload exact loading, emit SourceUnloaded, then final frame/cleanup/Ended.
+Activate requires Load and blocking steps: open the gate, activate + frame/layout, play the 200 ms RevealAsync outro, adopt Home, unload exact loading, emit SourceUnloaded, then final frame/cleanup/Ended.
 
 Ads.Launch can run between the steps; Ads/Boot wait for actual closure. Load Unity assets for intervening steps before the gate. Scene does not choose pacing/eligibility or interpret focus as ad dismissal. A typed routing step before Load calls SceneSdk.Boot.SetInitialDestination(Scenes.Tutorial) exactly once; it cannot change an already prepared target. Do not await BootstrapSdk.Completed within a step.
 
