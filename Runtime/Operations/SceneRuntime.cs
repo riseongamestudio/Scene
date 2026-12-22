@@ -135,24 +135,24 @@ namespace RiseOn.Scene {
         private static async Task<SceneResult> Run(Work owner) {
             try {
                 if (owner.context.Operation is SceneOperation.Unload) {
-                    await Exit(owner, owner.token);
+                    await Cover(owner, owner.token);
                     if (owner.host.effect.Kind is SceneTransitionKind.Continuous) {
                         await SceneNative.frameBarrier();
                         owner.context.TargetBinding = SceneNative.Binding(Current);
                         owner.token.ThrowIfCancellationRequested(); owner.committed = true;
-                        await Enter(owner, CancellationToken.None);
+                        await Reveal(owner, CancellationToken.None);
                         await Unload(owner, owner.context.SourceHandle);
                         await SceneNative.frameBarrier();
                     } else {
                         owner.token.ThrowIfCancellationRequested(); owner.committed = true;
                         await Unload(owner, owner.context.SourceHandle); await SceneNative.frameBarrier();
-                        await Enter(owner, CancellationToken.None);
+                        await Reveal(owner, CancellationToken.None);
                     }
                     additives.Remove(owner.context.Source);
                 } else {
                     await Prepare(owner);
                     if (owner.policy is SceneMemoryPolicy.UnloadThenLoad && owner.context.Operation is not SceneOperation.LoadAdditive) {
-                        await Exit(owner, owner.token);
+                        await Cover(owner, owner.token);
                         owner.token.ThrowIfCancellationRequested(); owner.committed = true;
                         // The persistent host is in DontDestroyOnLoad; a carrier prevents unloading Unity's last ordinary scene.
                         var carrier = SceneManager.CreateScene("Scene carrier");
@@ -167,7 +167,7 @@ namespace RiseOn.Scene {
                         // Preload in parallel, but keep Unity's activation gate closed for the
                         // entire visual entry, even when native preparation finishes first.
                         StartNative(owner);
-                        await Exit(owner, owner.token);
+                        await Cover(owner, owner.token);
                         await Prepared(owner);
                         owner.token.ThrowIfCancellationRequested();
                         await Activate(owner);
@@ -197,12 +197,12 @@ namespace RiseOn.Scene {
             }
             owner.context.NativePrepareProgress = 1; Publish(owner.context);
         }
-        private static async Task Exit(Work owner, CancellationToken token) {
+        private static async Task Cover(Work owner, CancellationToken token) {
             Phase(owner, ScenePhase.Exiting);
-            await owner.host.effect.ExitAsync(owner.context, token);
+            await owner.host.effect.CoverAsync(owner.context, token);
             EnsureEffect(owner);
             if (owner.host.effect.Kind is SceneTransitionKind.Cover) {
-                if (!owner.host.effect.IsCovered) throw new InvalidOperationException("Cover Exit completed without a sealed visual endpoint.");
+                if (!owner.host.effect.IsCovered) throw new InvalidOperationException("CoverAsync completed without a sealed visual endpoint.");
                 Phase(owner, ScenePhase.Covered);
                 var error = hooks.NotifyCovered(owner.context);
                 if (error != null) throw error;
@@ -233,7 +233,7 @@ namespace RiseOn.Scene {
                 // A continuous handoff may irreversibly alter source visibility before native unload.
                 owner.committed = true;
             }
-            await Enter(owner, owner.committed ? CancellationToken.None : owner.token);
+            await Reveal(owner, owner.committed ? CancellationToken.None : owner.token);
             if (!additive) {
                 Current = owner.context.TargetHandle;
                 if (!cover) {
@@ -242,9 +242,9 @@ namespace RiseOn.Scene {
                 }
             } else { owner.committed = true; additives[owner.context.Target] = owner.context.TargetHandle; }
         }
-        private static async Task Enter(Work owner, CancellationToken token) {
+        private static async Task Reveal(Work owner, CancellationToken token) {
             Phase(owner, ScenePhase.Entering);
-            await owner.host.effect.EnterAsync(owner.context, token); EnsureEffect(owner); owner.entered = true;
+            await owner.host.effect.RevealAsync(owner.context, token); EnsureEffect(owner); owner.entered = true;
             await SceneNative.frameBarrier();
         }
         private static async Task Unload(Work owner, SceneHandle source) {
@@ -313,7 +313,7 @@ namespace RiseOn.Scene {
             try {
                 owner.bootProgress = progress;
                 if (owner.host.effect.Kind is not SceneTransitionKind.Continuous) throw new InvalidOperationException("Boot requires BootLoadingExit or a Continuous effect; it must not add a new cover.");
-                await Prepare(owner); await Exit(owner, token); StartNative(owner); await Prepared(owner);
+                await Prepare(owner); await Cover(owner, token); StartNative(owner); await Prepared(owner);
                 var unity = SynchronizationContext.Current;
                 owner.cancellation = token.Register(() => unity.Post(_ => {
                     if (work != owner || owner.bootContinuing) return;

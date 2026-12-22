@@ -15,8 +15,8 @@ namespace RiseOn.Scene.Samples {
             if (cover == null) throw new InvalidOperationException("Assign a full-viewport opaque cover CanvasGroup.");
             cover.alpha = alpha = 0;
         }
-        public override Task ExitAsync(SceneContext context, CancellationToken token) { return Fade(1, .15f, context, token); }
-        public override Task EnterAsync(SceneContext context, CancellationToken token) { return Fade(0, .2f, context, token); }
+        public override Task CoverAsync(SceneContext context, CancellationToken token) { return Fade(1, .15f, context, token); }
+        public override Task RevealAsync(SceneContext context, CancellationToken token) { return Fade(0, .2f, context, token); }
         private async Task Fade(float target, float seconds, SceneContext context, CancellationToken token) {
             var from = alpha;
             for (var elapsed = 0f; elapsed < seconds;) {

@@ -57,7 +57,7 @@ Install from the registry using the configuration above. Git URL: `https://githu
 
 Developers leaving the page with build-list edits or a rename preview must choose **Apply catalog and callers** or **Discard build list edits**. Discard restores the global list captured when the page opened and each profile captured on its first edit, including Override mode. Merely switching profiles is not an edit. Discard preserves the active profile and does not undo scene asset names, files already applied, or transition settings; undo those separately.
 
-A request acquires ownership before its first await; overlapping requests return **Busy immediately**. Prepare is awaited before native loading holds activation. Cover emits Covered only when fully opaque, then unloads the source underneath it. Continuous retains the source until Enter hands over and does not emit Covered. Developers inspect `SceneResult.Outcome` and `ReadyForInput` after awaiting.
+A request acquires ownership before its first await; overlapping requests return **Busy immediately**. Prepare is awaited before native loading holds activation. Cover emits Covered only when fully opaque, then unloads the source underneath it. Continuous retains the source until RevealAsync hands over and does not emit Covered. Developers inspect `SceneResult.Outcome` and `ReadyForInput` after awaiting.
 
 Scene's Screen Space Overlay Canvas defaults to sortingOrder **15000**, in the **10000–19999** range, configurable on the Scene page. The [shared convention](https://github.com/riseongamestudio/PackageTemplate/blob/main/CONTRIBUTING.md#sorting-order) belongs to PackageTemplate. The pointer blocker does not replace the input gateway: the app/UI uses Started/Ended to gate polling, Input Actions, and Back. For failures with ReadyForInput=false, acquire an error lock before releasing the transition lock.
 
@@ -69,7 +69,7 @@ The default loading screen fades in over **300 ms** and fades out over **300 ms*
 2. **Stay** waits for the remaining work. Activation waits for both visual entry and native readiness. There is no extra hold timer.
 3. **Exit** reveals the destination after activation and its first render barrier. Both animations use their configured durations regardless of load speed.
 
-The effect callbacks use the scene's perspective. `ExitAsync` leaves the source during loading-screen entry, and `EnterAsync` reveals the destination during loading-screen exit.
+An effect implements two callbacks: `CoverAsync` runs the Enter phase and `RevealAsync` the Exit phase.
 
 ## Quick start
 

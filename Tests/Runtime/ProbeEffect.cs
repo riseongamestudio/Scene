@@ -13,7 +13,7 @@ namespace RiseOn.Scene.Tests {
         public override bool SupportsUnloadFirst => !continuous;
         public override bool IsCovered => covered;
         public override bool CanRestoreSource => true;
-        public override async Task ExitAsync(SceneContext context, CancellationToken token) {
+        public override async Task CoverAsync(SceneContext context, CancellationToken token) {
             exiting?.Invoke(context);
             if (exitGate != null) await exitGate.Task;
             token.ThrowIfCancellationRequested();
@@ -21,7 +21,7 @@ namespace RiseOn.Scene.Tests {
             if (failExit) throw new InvalidOperationException("exit failure");
             covered = !continuous;
         }
-        public override Task EnterAsync(SceneContext context, CancellationToken token) {
+        public override Task RevealAsync(SceneContext context, CancellationToken token) {
             entering?.Invoke(context);
             if (failEnter) throw new InvalidOperationException("enter failure");
             covered = false; return Task.CompletedTask;

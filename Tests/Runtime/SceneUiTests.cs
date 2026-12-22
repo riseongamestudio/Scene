@@ -29,7 +29,7 @@ namespace RiseOn.Scene.Tests {
             try {
                 Time.timeScale = 0;
                 foreach (var entering in new[] { false, true }) {
-                    var task = entering ? effect.EnterAsync(null, default) : effect.ExitAsync(null, default);
+                    var task = entering ? effect.RevealAsync(null, default) : effect.CoverAsync(null, default);
                     Assert.That(task.IsCompleted, Is.False);
                     System.Threading.Thread.Sleep(370);
                     // The next rendered frame must catch up, never replay the stalled interval.

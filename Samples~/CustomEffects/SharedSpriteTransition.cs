@@ -14,7 +14,7 @@ namespace RiseOn.Scene.Samples {
             source = context.SourceBinding as SharedSpriteBinding;
             if (source == null || source.Logo == null || source.Content == null) throw new InvalidOperationException("The source needs its typed SharedSpriteBinding.");
         }
-        public override async Task ExitAsync(SceneContext context, CancellationToken token) {
+        public override async Task CoverAsync(SceneContext context, CancellationToken token) {
             var root = new GameObject("Shared logo proxy", typeof(RectTransform), typeof(Image)); root.transform.SetParent(context.Host.transform, false);
             proxy = root.GetComponent<Image>(); proxy.sprite = source.Logo.sprite; proxy.color = source.Logo.color; proxy.preserveAspect = true; proxy.raycastTarget = false;
             Pose(source.Logo.rectTransform, context.Host, out var center, out var size);
@@ -22,7 +22,7 @@ namespace RiseOn.Scene.Samples {
             source.Logo.enabled = false;
             await Animate(.15f, context, t => source.Content.alpha = 1 - t, token);
         }
-        public override async Task EnterAsync(SceneContext context, CancellationToken token) {
+        public override async Task RevealAsync(SceneContext context, CancellationToken token) {
             var destination = context.TargetBinding as SharedSpriteBinding;
             if (destination == null || destination.Content == null || destination.Logo == null || destination.Content.alpha is not 0 || destination.Logo.enabled || destination.Logo.sprite != proxy.sprite)
                 throw new InvalidOperationException("Stage the destination content at alpha 0, disable its matching logo, and assign a SharedSpriteBinding using the same sprite.");

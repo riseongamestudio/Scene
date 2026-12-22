@@ -22,8 +22,8 @@ namespace RiseOn.Scene.Editor {
             ChoiceFieldUtility.Value(new GUIContent("Aspect"), new (string, float)[] { ("9:16", 9f / 16), ("16:9", 16f / 9), ("1:1", 1) }, aspect, picked => aspect = picked);
             if (error != null) { EditorGUILayout.HelpBox(error, MessageType.Info); return; }
             using (new EditorGUILayout.HorizontalScope()) {
-                if (GUILayout.Button("Exit → hold")) { direction = 1; tick = EditorApplication.timeSinceStartup; }
-                if (GUILayout.Button("Enter")) { direction = -1; tick = EditorApplication.timeSinceStartup; }
+                if (GUILayout.Button("Cover → hold")) { direction = 1; tick = EditorApplication.timeSinceStartup; }
+                if (GUILayout.Button("Reveal")) { direction = -1; tick = EditorApplication.timeSinceStartup; }
                 if (GUILayout.Button("Restore")) { direction = 0; value = 0; Apply(); }
             }
             EditorGUI.BeginChangeCheck(); value = EditorGUILayout.Slider("Coverage", value, 0, 1);
