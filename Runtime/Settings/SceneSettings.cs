@@ -16,8 +16,8 @@ namespace RiseOn.Scene {
         internal const string ResourcePath = "RiseOnSceneSettings";
         private static SceneSettings current;
         [SerializeField] internal int sortingOrder = 15000;
-        [SerializeField] internal SceneTransition transition;
-        [SerializeField] internal SceneIndicator indicator;
+        [SerializeField] internal SceneTransition customEffectView;
+        [SerializeField] internal SceneIndicator customStatusView;
         [SerializeField] internal List<SceneOverride> overrides = new();
         internal static SceneSettings Current {
             get {
@@ -39,7 +39,7 @@ namespace RiseOn.Scene {
                 if (context.Operation is not SceneOperation.Unload && item.useSource && item.source == context.Source) { chosen = item; break; }
                 if (!item.useSource) chosen = item;
             }
-            return (options?.Transition != null ? options.Transition : chosen?.transition != null ? chosen.transition : transition,
+            return (options?.Transition != null ? options.Transition : chosen?.transition != null ? chosen.transition : customEffectView,
                 options?.MemoryPolicy ?? chosen?.memoryPolicy ?? SceneMemoryPolicy.LoadThenUnload);
         }
     }

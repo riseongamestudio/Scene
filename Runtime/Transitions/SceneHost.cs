@@ -30,7 +30,7 @@ namespace RiseOn.Scene {
             try {
                 host.effect = prefab != null ? Instantiate(prefab, root.transform) : CreateDefault(root.transform);
                 host.effect.Initialize(context);
-                var indicatorPrefab = host.effect.Indicator != null ? host.effect.Indicator : SceneSettings.Current.indicator;
+                var indicatorPrefab = host.effect.Indicator != null ? host.effect.Indicator : SceneSettings.Current.customStatusView;
                 host.indicator = indicatorPrefab != null ? Instantiate(indicatorPrefab, root.transform) : SceneIndicator.Create(root.transform);
                 host.indicatorGroup = host.indicator.GetComponent<CanvasGroup>();
                 if (host.indicatorGroup == null || host.indicator.transform is not RectTransform) throw new InvalidOperationException("A scene indicator prefab needs a RectTransform and CanvasGroup.");

@@ -92,12 +92,16 @@ namespace RiseOn.Scene.Editor {
             using (var section = Section.Foldout("RiseOn.Scene.Presentation", "Transition", "The Scene overlay covers the full viewport. The indicator uses the safe area.")) {
                 if (section.Open) {
                     var data = new SerializedObject(settings); data.Update();
-                    EditorGUILayout.PropertyField(data.FindProperty("transition"), new GUIContent("Effect View Custom", "Empty uses Fade, exit 150 ms / enter 200 ms."));
-                    SettingsFocus.Drawn(settings, "transition", GUILayoutUtility.GetLastRect());
+                    var effectView = data.FindProperty("customEffectView");
+                    EditorGUILayout.PropertyField(effectView, new GUIContent("Custom Effect View", "Empty uses Fade, exit 300 ms / enter 300 ms."));
+                    SettingsFocus.Drawn(settings, "customEffectView", GUILayoutUtility.GetLastRect());
+                    if (effectView.objectReferenceValue == null) EditorGUILayout.HelpBox("Empty uses the built-in view, a fade.", MessageType.None);
                     EditorGUILayout.PropertyField(data.FindProperty("sortingOrder"), new GUIContent("Cover order", "Default 15000 in the recommended 10000–19999 cover band. Editable across the Canvas range -32768–32767."));
                     SettingsFocus.Drawn(settings, "sortingOrder", GUILayoutUtility.GetLastRect());
-                    EditorGUILayout.PropertyField(data.FindProperty("indicator"), new GUIContent("Status View Custom", "Passive uGUI view. Empty shows a progress bar with a spinner and percentage. Appears after 350 ms of waiting, fading for 100 ms."));
-                    SettingsFocus.Drawn(settings, "indicator", GUILayoutUtility.GetLastRect());
+                    var statusView = data.FindProperty("customStatusView");
+                    EditorGUILayout.PropertyField(statusView, new GUIContent("Custom Status View", "Passive uGUI view. Empty shows a progress bar with a spinner and percentage. Appears after 350 ms of waiting, fading for 100 ms."));
+                    SettingsFocus.Drawn(settings, "customStatusView", GUILayoutUtility.GetLastRect());
+                    if (statusView.objectReferenceValue == null) EditorGUILayout.HelpBox("Empty uses the built-in view, a progress bar.", MessageType.None);
                     if (data.ApplyModifiedProperties()) DeferredSave.Request(settings);
                     if (GUILayout.Button("Create effect presets")) {
                         ScenePresetAssets.Create("Assets/RiseOn/Scene/Presets");
@@ -106,7 +110,7 @@ namespace RiseOn.Scene.Editor {
             }
             DrawOverrides(settings);
             using (var section = Section.Foldout("RiseOn.Scene.Preview", "Preview", "Cover to a sealed hold, wait as long as needed, then reveal. Scrub restores rest on close.", open: false)) {
-                if (section.Open) { preview ??= new SceneEffectPreview(); preview.Draw(settings.transition); }
+                if (section.Open) { preview ??= new SceneEffectPreview(); preview.Draw(settings.customEffectView); }
             }
             if (Application.isPlaying) {
                 using (var section = new Section("Runtime", "Latest immutable Scene snapshot; progress domains are separate.")) {

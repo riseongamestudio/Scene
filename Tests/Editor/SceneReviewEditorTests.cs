@@ -121,21 +121,21 @@ namespace RiseOn.Scene.Editor.Tests {
         }
         [Test] public void IndicatorValidatorRejectsLegacyTransformAndAcceptsRectTransformPrefab() {
             const string path = "Assets/SceneTests/ReviewIndicator.prefab";
-            var settings = SceneSettings.Current; var previous = settings.indicator;
+            var settings = SceneSettings.Current; var previous = settings.customStatusView;
             var root = new GameObject("Review indicator", typeof(SceneIndicator));
             try {
                 Assert.That(root.transform, Is.InstanceOf<RectTransform>());
                 UnityEditor.PrefabUtility.SaveAsPrefabAsset(root, path);
-                settings.indicator = AssetDatabase.LoadAssetAtPath<SceneIndicator>(path);
-                Assert.That(SceneValidator.Issues().Any(issue => issue.Owner == settings && issue.Field is "indicator"), Is.False);
+                settings.customStatusView = AssetDatabase.LoadAssetAtPath<SceneIndicator>(path);
+                Assert.That(SceneValidator.Issues().Any(issue => issue.Owner == settings && issue.Field is "customStatusView"), Is.False);
                 var yaml = File.ReadAllText(path).Replace("!u!224", "!u!4").Replace("RectTransform:", "Transform:");
                 File.WriteAllText(path, yaml);
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
-                settings.indicator = AssetDatabase.LoadAssetAtPath<SceneIndicator>(path);
-                Assert.That(settings.indicator.transform, Is.Not.InstanceOf<RectTransform>());
-                var issue = SceneValidator.Issues().Single(item => item.Owner == settings && item.Field is "indicator");
+                settings.customStatusView = AssetDatabase.LoadAssetAtPath<SceneIndicator>(path);
+                Assert.That(settings.customStatusView.transform, Is.Not.InstanceOf<RectTransform>());
+                var issue = SceneValidator.Issues().Single(item => item.Owner == settings && item.Field is "customStatusView");
                 Assert.That(issue.Message, Does.Contain("RectTransform"));
-            } finally { settings.indicator = previous; Object.DestroyImmediate(root); AssetDatabase.DeleteAsset(path); }
+            } finally { settings.customStatusView = previous; Object.DestroyImmediate(root); AssetDatabase.DeleteAsset(path); }
         }
 
     }

@@ -4,6 +4,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Deve
 
 ## [Unreleased]
 
+- **Breaking:** the settings fields "Effect View Custom" and "Status View Custom" are now "Custom Effect View" (`customEffectView`) and "Custom Status View" (`customStatusView`); assign them again.
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
 - **Breaking:** `SceneTransition.ExitAsync` is `CoverAsync` and `EnterAsync` is `RevealAsync`, named for what the loading screen does.
 - **Breaking:** `SceneSdk.Load/Reload/LoadAdditive/Unload` -> `LoadAsync/ReloadAsync/LoadAdditiveAsync/UnloadAsync`, returning `UniTask<Result<SceneHandle, SceneCode>>`; canceling before the change is committed throws `OperationCanceledException`.

@@ -121,7 +121,7 @@ namespace RiseOn.Scene.Editor {
                 if (item.transition == null) yield return new Issue("Assign an effect prefab for every override.", settings, "overrides");
                 if (item.memoryPolicy is SceneMemoryPolicy.UnloadThenLoad && item.transition != null && (item.transition.Kind is not SceneTransitionKind.Cover || !item.transition.SupportsUnloadFirst)) yield return new Issue("UnloadThenLoad requires a source-independent Cover prefab.", settings, "overrides");
             }
-            foreach (var effect in settings.overrides.Select(item => item.transition).Append(settings.transition).Append(sceneBootEnabled ? boot.loadingExit : null).Where(effect => effect != null).Distinct()) {
+            foreach (var effect in settings.overrides.Select(item => item.transition).Append(settings.customEffectView).Append(sceneBootEnabled ? boot.loadingExit : null).Where(effect => effect != null).Distinct()) {
                 if (!UnityEditor.PrefabUtility.IsPartOfPrefabAsset(effect)) yield return new Issue("Effects must reference prefab assets: " + effect.name, effect, "transition");
                 var data = new SerializedObject(effect);
                 foreach (var name in new[] { "exitSeconds", "enterSeconds", "seconds", "featherPixels" }) {
@@ -138,7 +138,7 @@ namespace RiseOn.Scene.Editor {
                 if (effect is TransitionSceneEffect && data.FindProperty("cover").objectReferenceValue == null) yield return new Issue(effect.name + ": assign the full-viewport opaque cover Graphic.", effect, "cover");
                 if (effect.Indicator != null && (!UnityEditor.PrefabUtility.IsPartOfPrefabAsset(effect.Indicator) || effect.Indicator.GetComponent<CanvasGroup>() == null || effect.Indicator.transform is not RectTransform)) yield return new Issue(effect.name + ": choose an indicator prefab with a RectTransform and CanvasGroup.", effect, "indicator");
             }
-            if (settings.indicator != null && (!UnityEditor.PrefabUtility.IsPartOfPrefabAsset(settings.indicator) || settings.indicator.GetComponent<CanvasGroup>() == null || settings.indicator.transform is not RectTransform)) yield return new Issue("Choose a loading indicator prefab with a RectTransform and CanvasGroup.", settings, "indicator");
+            if (settings.customStatusView != null && (!UnityEditor.PrefabUtility.IsPartOfPrefabAsset(settings.customStatusView) || settings.customStatusView.GetComponent<CanvasGroup>() == null || settings.customStatusView.transform is not RectTransform)) yield return new Issue("Choose a Custom Status View prefab with a RectTransform and CanvasGroup.", settings, "customStatusView");
 
             static Issue? InspectLoading(SceneBootSettings boot, bool fresh) {
                 var path = AssetDatabase.GUIDToAssetPath(boot.loading.Guid);
