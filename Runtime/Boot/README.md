@@ -8,7 +8,7 @@ Load holds Started/input, awaits Prepare, exits to a waiting visual, and loads a
 
 Activate requires Load and blocking steps: open the gate, activate + frame/layout, play the 200 ms RevealAsync outro, adopt Home, unload exact loading, emit SourceUnloaded, then final frame/cleanup/Ended.
 
-Ads.Launch can run between the steps; Ads/Boot wait for actual closure. Load Unity assets for intervening steps before the gate. Scene does not choose pacing/eligibility or interpret focus as ad dismissal. A typed routing step before Load calls SceneSdk.Boot.SetInitialDestination(Scenes.Tutorial) exactly once; it cannot change an already prepared target. Do not await BootstrapSdk.Completed within a step.
+Ads.Launch can run between the steps; Ads/Boot wait for actual closure. Load Unity assets for intervening steps before the gate. Scene does not choose pacing/eligibility or interpret focus as ad dismissal. A typed routing step before Load calls SceneSdk.Boot.SetInitialDestination(Scenes.Tutorial) exactly once; it cannot change an already prepared target. Do not await BootstrapSdk.WhenReady() within a step.
 
 Playing gameplay directly makes both steps return Skipped(NotStartedFromLoadingScene), adopts active as Current, and does not reload Home. Retry Load only after the previous owner settles; do not simulate a retry after irreversible handoff. Cancellation between steps drains native work and emits Ended after cleanup.
 
