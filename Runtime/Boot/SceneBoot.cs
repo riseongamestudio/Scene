@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using RiseOn.Bootstrap;
 using UnityEngine;
 
@@ -43,7 +43,7 @@ namespace RiseOn.Scene {
                     if (settings.loading.IsEmpty || settings.destination.IsEmpty || settings.loading == settings.destination) yield return "Choose different enabled loading and Home scenes.";
                     if (settings.loadingExit == null || settings.loadingExit.Kind is not SceneTransitionKind.Continuous) yield return "Choose BootLoadingExit or a Continuous loading exit prefab.";
                 }
-                public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
+                public override async UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
                     context.Begin(LoadStage.Resources);
                     if (IsTransitioning) return Failure("Prepare", new InvalidOperationException("An earlier Scene operation has not settled. Retry after cleanup."));
                     session = context.Session; acquired = true;
@@ -59,7 +59,7 @@ namespace RiseOn.Scene {
                     if (result.Outcome is SceneOutcome.Succeeded) { context.Progress(1); return BootResult.Succeeded(); }
                     return Convert(result, result.ReadyForInput && !IsTransitioning);
                 }
-                public override Task<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
+                public override UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
                     if (action is not BootAction.Retry) throw new InvalidOperationException("Scene preparation supports Retry only after settle.");
                     return ExecuteAsync(context, token);
                 }
@@ -68,7 +68,7 @@ namespace RiseOn.Scene {
                 public override BootStepSettings CreateDefaults() { var value = new BootStepSettings { Enabled = false }; value.Stages.Add(new("Present", "Opening Home")); return value; }
                 public override string Name => "Scene: present Home";
                 public override void Declare(BootDeclaration declaration) { declaration.Requires(Load); declaration.RequiresBlockingSteps(); declaration.Stages<ActivateStage>(); }
-                public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
+                public override async UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
                     context.Begin(ActivateStage.Present);
                     if (context.Session != session) return Failure("Present", new InvalidOperationException("Scene preparation belongs to another Boot session."));
                     if (skipped) return BootResult.Skipped("NotStartedFromLoadingScene", true);
