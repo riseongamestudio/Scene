@@ -4,6 +4,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Deve
 
 ## [Unreleased]
 
+- **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
 - **Breaking:** `SceneTransition.ExitAsync` is `CoverAsync` and `EnterAsync` is `RevealAsync`, named for what the loading screen does.
 - The link to Bootstrap is the shared one, in the same place on every settings page.
 
