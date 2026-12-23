@@ -2,6 +2,10 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.
 
+## [6.0.0] - 2026-12-23
+
+- **Breaking:** needs RiseOn.Bootstrap 9. What happens when the step fails is now chosen in the step's own settings on the Bootstrap page. By default the player is asked to try again.
+
 ## [5.0.0] - 2026-12-23
 
 - **Breaking:** the settings fields "Effect View Custom" and "Status View Custom" are now "Custom Effect View" (`customEffectView`) and "Custom Status View" (`customStatusView`); assign them again.

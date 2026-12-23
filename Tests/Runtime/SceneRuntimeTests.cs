@@ -432,7 +432,7 @@ namespace RiseOn.Scene.Tests {
                 ProbeEffect.continuous = true; var settings = SceneBootSettings.Current;
                 settings.loading = source; settings.destination = target; settings.loadingExit = prefab;
                 var pending = new PendingStartup();
-                using var harness = new BootHarness(null, new[] { Schedule(SceneSdk.Boot.Activate), pending.CreateDefaults(), Schedule(SceneSdk.Boot.Load) }, SceneSdk.Boot.Activate, pending, SceneSdk.Boot.Load);
+                using var harness = new BootHarness(new[] { Schedule(SceneSdk.Boot.Activate), pending.CreateDefaults(), Schedule(SceneSdk.Boot.Load) }, SceneSdk.Boot.Activate, pending, SceneSdk.Boot.Load);
                 harness.Start();
                 var deadline = Time.realtimeSinceStartup + 10;
                 while (SceneSdk.Boot.Load.Result == null && Time.realtimeSinceStartup < deadline) { harness.Tick(); await Awaitable.NextFrameAsync(); }
@@ -455,7 +455,7 @@ namespace RiseOn.Scene.Tests {
             static async Task Test() {
                 ProbeEffect.continuous = true; var settings = SceneBootSettings.Current;
                 settings.loading = source; settings.destination = target; settings.loadingExit = prefab;
-                using var harness = new BootHarness(null, new[] { Schedule(SceneSdk.Boot.Load), Schedule(SceneSdk.Boot.Activate) }, SceneSdk.Boot.Load, SceneSdk.Boot.Activate);
+                using var harness = new BootHarness(new[] { Schedule(SceneSdk.Boot.Load), Schedule(SceneSdk.Boot.Activate) }, SceneSdk.Boot.Load, SceneSdk.Boot.Activate);
                 harness.Start();
                 var deadline = Time.realtimeSinceStartup + 20;
                 while (!harness.Completed.IsCompleted && Time.realtimeSinceStartup < deadline) { harness.Tick(); await Awaitable.NextFrameAsync(); }

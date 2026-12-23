@@ -10,7 +10,7 @@ Activate requires Load and blocking steps: open the gate, activate + frame/layou
 
 Ads.Launch can run between the steps; Ads/Boot wait for actual closure. Load Unity assets for intervening steps before the gate. Scene does not choose pacing/eligibility or interpret focus as ad dismissal. A typed routing step before Load calls SceneSdk.Boot.SetInitialDestination(Scenes.Tutorial) exactly once; it cannot change an already prepared target. Do not await BootstrapSdk.WhenReady() within a step.
 
-Playing gameplay directly makes both steps return Skipped(NotStartedFromLoadingScene), adopts active as Current, and does not reload Home. Retry Load only after the previous owner settles; do not simulate a retry after irreversible handoff. Cancellation between steps drains native work and emits Ended after cleanup.
+Playing gameplay directly makes both steps return Skipped(NotStartedFromLoadingScene), adopts active as Current, and does not reload Home. Run Load again only after the previous owner settles; do not simulate a retry after irreversible handoff. Cancellation between steps drains native work and emits Ended after cleanup.
 
 Core assembly RiseOn.Scene.Core has no Boot reference. Integration assembly RiseOn.Scene contains the SceneSdk facade + nested Boot and references Core and RiseOn.Bootstrap. C# cannot split a nested partial type across assemblies; the integration facade preserves SceneSdk.Boot and avoids circular references. Consumers reference both RiseOn.Scene and RiseOn.Scene.Core.
 

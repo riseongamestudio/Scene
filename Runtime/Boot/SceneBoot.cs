@@ -26,7 +26,7 @@ namespace RiseOn.Scene {
             public enum ActivateStage { Present }
             public class LoadStep : BootStep {
                 public override BootStepSettings CreateDefaults() {
-                    var value = new BootStepSettings { Enabled = false };
+                    var value = new BootStepSettings { Enabled = false, Options = FailurePopup() };
                     value.Stages.Add(new("Resources", "Preparing resources")); value.Stages.Add(new("Load", "Preparing Home")); return value;
                 }
                 public override IEnumerable<string> ValidateProfile(BootStepSettings settings, Func<BootStep, BootStepSettings> find) {
@@ -59,13 +59,9 @@ namespace RiseOn.Scene {
                     if (result.Code is SceneCode.Succeeded) { context.Progress(1); return BootResult.Succeeded(); }
                     return Convert(result, result.ReadyForInput && !IsTransitioning);
                 }
-                public override UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
-                    if (action is not BootAction.Retry) throw new InvalidOperationException("Scene preparation supports Retry only after settle.");
-                    return ExecuteAsync(context, token);
-                }
             }
             public class ActivateStep : BootStep {
-                public override BootStepSettings CreateDefaults() { var value = new BootStepSettings { Enabled = false }; value.Stages.Add(new("Present", "Opening Home")); return value; }
+                public override BootStepSettings CreateDefaults() { var value = new BootStepSettings { Enabled = false, Options = FailurePopup() }; value.Stages.Add(new("Present", "Opening Home")); return value; }
                 public override string Name => "Scene: present Home";
                 public override void Declare(BootDeclaration declaration) { declaration.Requires(Load); declaration.RequiresBlockingSteps(); declaration.Stages<ActivateStage>(); }
                 public override async UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
@@ -76,6 +72,10 @@ namespace RiseOn.Scene {
                     return Convert(result);
                 }
             }
+            // There is no game behind a Home that did not open, so the popup only offers what can still help.
+            private static BootFailureOptions FailurePopup() => new() {
+                OnFailure = BootFailureAction.AskPlayer, Title = "The game could not open", Message = "If trying again does not help, close the game and open it again.", ContinueText = "OK"
+            };
             private static BootResult Convert(SceneReport result, bool retry = false) {
                 return result.Code switch {
                     SceneCode.Succeeded => BootResult.Succeeded(),
@@ -84,7 +84,7 @@ namespace RiseOn.Scene {
                 };
             }
             private static BootResult Failure(string phase, Exception error, bool retry = false) {
-                return BootResult.Failed(new BootFailure("RiseOn.Scene", "SceneOperationFailed", phase, "Scene could not open", error.Message, retry ? new[] { BootAction.Retry } : Array.Empty<BootAction>(), exception: error));
+                return BootResult.Failed(new BootFailure("RiseOn.Scene", "SceneOperationFailed", phase, "Scene could not open", error.Message, retry, exception: error));
             }
         }
     }
