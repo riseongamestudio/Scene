@@ -76,7 +76,7 @@ An effect implements two callbacks: `CoverAsync` runs the Enter phase and `Revea
 
 ## Quick start
 
-1. Drag scenes into the build list, enable/disable them, choose First, or reorder in **Order and enable scenes**. The page identifies the global list/profile override. Click **Apply scene catalog** after list/profile edits; use **Preview renames → Refactor callers and apply catalog** for renames. Preview lists callers before writing; deleting/disabling a referenced scene lists the caller files and blocks Apply until they are fixed.
+1. Drag scenes into the build list, enable/disable them, choose First, or reorder in **Build scenes**. The page identifies the global list/profile override. Click **Apply scene catalog** after list/profile edits; use **Preview renames → Refactor callers and apply catalog** for renames. Preview lists callers before writing; deleting/disabling a referenced scene lists the caller files and blocks Apply until they are fixed.
 2. Games using the package call SceneSdk on the Unity thread for scene changes. Warning **RSC001** suggests replacements for `LoadScene` / `LoadSceneAsync` / `SetActiveScene` / `UnloadScene` / `UnloadSceneAsync` (all overloads, aliases, and method groups) in assemblies referencing `RiseOn.Scene` or `RiseOn.Scene.Core`; the package's own assemblies are exempt. Disable locally with `#pragma warning disable RSC001`, then restore with `#pragma warning restore RSC001`.
 
 If Current or an additive handle is removed outside the SDK, requests fail with `SceneCode.NotReady`, and a message naming the GUID and exact handle, before Started/native work. Developers fix the scene call flow; the package retains ownership to expose the error and does not adopt another active scene or load a replacement.
