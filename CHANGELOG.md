@@ -2,6 +2,10 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.
 
+## [6.0.1] - 2026-12-23
+
+- Every message that stops a build names the settings page and the button that fixes it.
+
 ## [6.0.0] - 2026-12-23
 
 - **Breaking:** needs RiseOn.Bootstrap 9. What happens when the step fails is now chosen in the step's own settings on the Bootstrap page. By default the player is asked to try again.

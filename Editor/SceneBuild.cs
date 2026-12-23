@@ -69,7 +69,7 @@ namespace RiseOn.Scene.Editor {
         internal static void ValidateCatalog(Entry[] entries, string path) {
             var expected = Render(entries).Replace("\n", "\r\n");
             if (!File.Exists(path) || File.ReadAllText(path).TrimStart('\uFEFF') != expected)
-                throw new BuildFailedException("Scene catalog is stale for the actual build scenes. Generate from the effective Build Profile and let Unity compile before building. Custom builds must use this same list.");
+                throw new BuildFailedException("Scene: the scenes of this build differ from the generated catalog. Press Apply scene catalog in Project Settings > RiseOn > Scene (CLI: scene.catalog.apply), let Unity compile, then build. A build script must pass the scene list of the active Build Profile.");
         }
         internal static byte[] Encode(string content) {
             content = content.TrimEnd('\r', '\n').Replace("\r\n", "\n").Replace("\n", "\r\n");
