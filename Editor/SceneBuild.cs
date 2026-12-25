@@ -5,6 +5,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Profile;
@@ -67,8 +68,7 @@ namespace RiseOn.Scene.Editor {
         }
         // Shared by the real build validator and offline regression tests; always reads content.
         internal static void ValidateCatalog(Entry[] entries, string path) {
-            var expected = Render(entries).Replace("\n", "\r\n");
-            if (!File.Exists(path) || File.ReadAllText(path).TrimStart('\uFEFF') != expected)
+            if (!GeneratedText.Matches(path, Render(entries)))
                 throw new BuildFailedException("Scene: the scenes of this build differ from the generated catalog. Press Apply scene catalog in Project Settings > RiseOn > Scene (CLI: scene.catalog.apply), let Unity compile, then build. A build script must pass the scene list of the active Build Profile.");
         }
         internal static byte[] Encode(string content) {
@@ -77,7 +77,7 @@ namespace RiseOn.Scene.Editor {
         }
         internal static bool Write(string path, string content) {
             var data = Encode(content);
-            if (File.Exists(path) && File.ReadAllBytes(path).SequenceEqual(data)) return false;
+            if (GeneratedText.Matches(path, data)) return false;
             File.WriteAllBytes(path, data); return true;
         }
     }

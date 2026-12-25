@@ -2,6 +2,10 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Developers read it before upgrading the package.
 
+## [6.0.2] - 2026-12-25
+
+- A checkout that changes line endings, which Git does on Windows, no longer makes the generated catalog look edited or out of date. It stopped the build.
+
 ## [6.0.1] - 2026-12-23
 
 - Every message that stops a build names the settings page and the button that fixes it.

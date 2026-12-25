@@ -1,16 +1,16 @@
 {
   "name": "com.riseon.scene",
-  "version": "6.0.1",
+  "version": "6.0.2",
   "displayName": "RiseOn Scene",
   "description": "Typed scene loading and coordinated transitions for Unity",
   "unity": "6000.7",
-  "documentationUrl": "https://github.com/riseongamestudio/Scene/blob/v6.0.1/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/Scene/blob/v6.0.2/README.md",
   "author": {
     "name": "RiseOn"
   },
   "dependencies": {
     "com.cysharp.unitask": "2.5.11",
-    "com.riseon.core": "8.1.0",
+    "com.riseon.core": "9.2.0",
     "com.riseon.transition": "2.1.0",
     "com.riseon.bootstrap": "9.0.0",
     "com.annulusgames.lit-motion": "2.0.2",
